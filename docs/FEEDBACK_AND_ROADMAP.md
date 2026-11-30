@@ -1,6 +1,6 @@
 # Feedback status and roadmap
 
-This document tracks what has already been built through version `0.5.1` and the open bugs, UI refinements, and larger design features collected from testing and design reviews.
+This document summarizes what has already been built through version `0.5.1` and the open bugs, UI refinements, and larger design features collected from testing and design reviews. For individual ticket notes and Coucou's exact feedback quotes, see [backlog/](backlog/).
 
 ## Already built (through v0.5.1)
 

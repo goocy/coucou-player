@@ -54,11 +54,11 @@ To use Discogs search, create a personal access token in your Discogs account (*
 - `src-tauri/src/` — Rust backend: `library.rs` (SQLite schema, folder walker, tag reader, palette extraction), `scanner.rs` (background scanner and file watcher), `decode.rs` and `mp4.rs` (Symphonia + Opus decoding and MP4 gapless trimming), `player.rs` (gapless audio thread, resampling, `cpal` output), `playlists.rs` (saved playlists and `.m3u`/`.m3u8` import), `itunes.rs` (iTunes/MusicBee XML import), `discogs.rs` (Discogs API and image client), `media.rs` (Windows SMTC integration), `spectrum.rs` (audio FFT spectrum), `applog.rs`, and `lib.rs` / `main.rs`.
 - `src-tauri/examples/probe.rs` — Command-line harness for decoding checks, scan timing, iTunes/M3U imports, and Discogs requests (`.\cargo.ps1 build --release --examples`).
 - `tools/` — Python and PowerShell test helpers, synthetic audio/library generators (`make_test_audio.py`, `make_test_library.py`, `make_mp3_oddities.py`, `make_itunes_xml.py`), and WebView2 DevTools automation (`cdp.py` and UI check scripts).
-- `docs/` — [DESIGN_INTENT.md](docs/DESIGN_INTENT.md) (original vision, creative choices, and design log), [FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) (open bugs, improvements, and larger roadmap), and [docs/concept/](docs/concept/) (29 curated sketches and mockups).
+- `docs/` — [DESIGN_INTENT.md](docs/DESIGN_INTENT.md) (original vision, creative choices, and design log), [FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) (open bugs, improvements, and larger roadmap), [docs/backlog/](docs/backlog/) (46 individual bug, adjustment, design, and question tickets), and [docs/concept/](docs/concept/) (29 curated sketches and mockups).
 
 ## Design and roadmap
 
-See [docs/DESIGN_INTENT.md](docs/DESIGN_INTENT.md) for the design vision, visual references in [docs/concept/](docs/concept/), and creative decisions, and [docs/FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) for known bugs and planned features.
+See [docs/DESIGN_INTENT.md](docs/DESIGN_INTENT.md) for the design vision, visual references in [docs/concept/](docs/concept/), and creative decisions, [docs/FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) for the high-level summary, and [docs/backlog/](docs/backlog/) for the 46 individual backlog tickets.
 
 ## Testing and development tools
 
