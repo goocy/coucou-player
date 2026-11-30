@@ -1,0 +1,10 @@
+# build output goes to %LOCALAPPDATA%\CoucouPlayer\build (see cargo.ps1); these are generated beside the sources
+src-tauri/gen/
+src-tauri/target/
+target/
+dist/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,38 @@
+[package]
+name = "coucou-player"
+version = "0.5.1"
+description = "Coucou player"
+license = "GPL-3.0-or-later"
+edition = "2021"
+default-run = "coucou-player"
+
+[lib]
+name = "coucou_player_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "coucou-player"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lofty = "0.25"
+rusqlite = { version = "*", features = ["bundled"] }
+walkdir = "2"
+plist = "1"
+rayon = "1"
+symphonia = { version = "0.6", features = ["all"] }
+symphonia-adapter-libopus = "0.3"
+cpal = "0.18"
+rubato = "*"
+rustfft = "6"
+notify = "8"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+souvlaki = "0.9"
+ureq = "3"
