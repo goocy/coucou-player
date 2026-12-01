@@ -28,7 +28,7 @@ Product, design, bug, and open-question tickets collected from testing and Couco
 - [M08 Mood fonts: baselines and x-heights line up](M08%20Mood%20fonts%20-%20baselines%20and%20x-heights%20line%20up.md) — Done in the Mood fonts study; open for the app
 - [M09 Top bar study: settings push the player down instead of covering it](M09%20Top%20bar%20study%20-%20settings%20push%20the%20player%20down%20instead%20of%20covering%20it.md) — Done in 0.5.1
 - [M10 App: select several playlist tracks at once to delete them](M10%20App%20-%20select%20several%20playlist%20tracks%20at%20once%20to%20delete%20them.md) — Done in 0.5.0
-- [M11 App: settings drop shadow on settings panel instead of player](M11%20App%20-%20Settings%20drop%20shadow%20on%20settings%20panel%20instead%20of%20player.md) — Open
+- [M11 App: settings drop shadow on settings panel instead of player](M11%20App%20-%20Settings%20drop%20shadow%20on%20settings%20panel%20instead%20of%20player.md) — Done (2026-12-01)
 - [M12 App: album panel multi-select tracks to send to playlist](M12%20App%20-%20Album%20panel%20multi-select%20tracks%20to%20send%20to%20playlist.md) — Open
 - [M13 App: Go to what's playing in all panels](M13%20App%20-%20Go%20to%20what%20is%20playing%20in%20all%20panels.md) — Open
 - [M14 App: rating UI discrete 5 steps vs spectrum feel](M14%20App%20-%20Rating%20UI%20discrete%205%20steps%20vs%20spectrum%20feel.md) — Open

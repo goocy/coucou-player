@@ -358,8 +358,9 @@ a.qadd { color: inherit; text-decoration: none; }
 /* collection / explore, settings */
 /* The settings slide down from under the top bar and push the whole player below down to make room, instead of covering
    it (Coucou, 2026-11-27, M09; way D of the Top bar study). Panel, areas and player bar move by the panel's height with
-   one duration and curve, so the panel's bottom edge is always where the pushed player begins (openSettings). */
-#st { position: fixed; left: 0; right: 0; z-index: 4; max-height: calc(100% - 54px); overflow: auto; background: #211a36; border-bottom: 3px solid var(--lime); padding: 10px 18px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+   one duration and curve, so the panel's bottom edge is always where the pushed player begins (openSettings).
+   The recessed inset shadow sits inside the settings pane itself ("car hood") rather than casting onto #main (M11). */
+#st { position: fixed; left: 0; right: 0; z-index: 4; max-height: calc(100% - 54px); overflow: auto; background: #211a36; border-bottom: 3px solid var(--side); padding: 10px 18px 14px; box-shadow: inset 0 3px 8px rgba(0,0,0,.52), inset 0 24px 44px -8px rgba(0,0,0,.75), inset 0 -16px 30px -8px rgba(0,0,0,.6); }
 #st[hidden] { display: none; }
 #main, #player { top: 0; }
 #st, #main { transition: top .6s cubic-bezier(.65, 0, .35, 1); }

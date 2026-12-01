@@ -2,7 +2,7 @@
 
 Category: Adjustment, app
 
-Status: open
+Status: done (2026-12-01)
 
 Where: App/ui/index.html
 
