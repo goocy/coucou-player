@@ -252,6 +252,33 @@ body, #top, #player { transition: background-color .5s; }
 .fsplay:hover { filter: brightness(1.2); }
 .fsplay svg { width: 36px; height: 36px; }
 
+/* starfield / galaxy lens */
+.sf-host { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.sf-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; background: #120d22; }
+.sf-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sf-fg { cursor: default; touch-action: none; }
+.sf-fg.hand { cursor: pointer; }
+.sf-fg.drag { cursor: grabbing; }
+.sf-crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; font-size: 13px; color: var(--dim); padding-left: 2px; }
+.sf-crumbs button { padding: 2px 7px; border-radius: 5px; color: var(--text); background: rgba(16,11,28,.45); }
+.sf-crumbs button:hover { background: rgba(255,255,255,.14); }
+.sf-crumbs button.here { color: var(--lime-hi); font-weight: 500; }
+.sf-crumbs i { font-style: normal; opacity: .6; }
+.sf-note { position: absolute; left: 12px; top: 42px; z-index: 4; max-width: min(560px, 70%); pointer-events: none; font-size: 12px; color: #cfc6e2; text-shadow: 0 1px 4px #000; opacity: .9; }
+.sf-ruler { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 5; width: 64px; height: 196px; pointer-events: none; }
+.sf-ruler::before { content: ""; position: absolute; right: 9px; top: 10px; bottom: 10px; width: 2px; background: rgba(255,255,255,.18); }
+.sf-ruler button { position: relative; display: block; width: 100%; height: 39px; text-align: right; padding-right: 20px; font-size: 11px; color: var(--dim); pointer-events: auto; text-shadow: 0 1px 3px #000; }
+.sf-ruler button::after { content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #493e69; border: 1.5px solid #9d8cc0; }
+.sf-ruler button:hover:not(:disabled) { color: #fff; }
+.sf-ruler button.on { color: var(--lime-hi); font-weight: 500; }
+.sf-ruler button:disabled { opacity: .35; cursor: default; }
+.sf-rmark { position: absolute; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--lime-hi); box-shadow: 0 0 10px var(--lime-hi); transition: top .08s linear; }
+.sf-tip { position: absolute; z-index: 12; pointer-events: none; max-width: 280px; padding: 6px 9px; border-radius: 7px; background: rgba(18,13,34,.94); border: 1px solid #3a2f58; color: var(--text); font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.55); }
+.sf-hint { position: absolute; left: 12px; bottom: 8px; z-index: 4; pointer-events: none; font-size: 11px; color: #cfc6e2; opacity: .75; text-shadow: 0 1px 3px #000; }
+.sf-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); padding: 24px; text-align: center; pointer-events: none; z-index: 6; }
+.sf-empty[hidden] { display: none; }
+.ed-browse > .head { right: 170px; overflow: visible; }
+
 
 .bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; min-height: 100%; padding: 10px 20px; }
 .bubble { width: var(--d); height: var(--d); margin: -10px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -553,7 +580,11 @@ const ICONS = {
   lists: '<g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M3 6h12M3 11h12M3 16h7"/><path d="M19 17.500V5l3 1.200"/></g><circle cx="16.500" cy="17.500" r="2.800"/>',
   /* a cover with two lines of text under it */
   caption: '<rect x="5" y="2" width="14" height="12"/><rect x="5" y="16.500" width="14" height="2" rx="1"/><rect x="5" y="20.500" width="9" height="2" rx="1"/>',
-  unfull: '<path fill="none" stroke="currentColor" stroke-width="2.200" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/>'
+  unfull: '<path fill="none" stroke="currentColor" stroke-width="2.200" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/>',
+  starfield: '<circle class="alt" cx="12" cy="12" r="2.200"/><ellipse cx="12" cy="12" rx="9.500" ry="4.200" transform="rotate(-24 12 12)" fill="none" stroke="currentColor" stroke-width="1.800"/><circle cx="6.500" cy="7" r="1.300"/><circle cx="18" cy="16.500" r="1.200"/><circle cx="17.500" cy="6.500" r="1"/>',
+  map: '<path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" d="M3 18l4-12h10l4 12z"/><path fill="none" stroke="currentColor" stroke-width="1.500" d="M8 14h8M10 10h4"/>',
+  tunnel: '<ellipse cx="12" cy="12" rx="9" ry="7.500" fill="none" stroke="currentColor" stroke-width="1.800"/><ellipse cx="12" cy="12" rx="5.200" ry="4.200" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="12" cy="12" r="1.600"/>',
+  galaxy: '<circle cx="12" cy="12" r="2.100"/><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" d="M12 9.800c3.500-4 8.500-2 8.500 2.200 0 3.500-3.200 6.500-7.500 6.500M12 14.200c-3.500 4-8.500 2-8.500-2.200 0-3.500 3.200-6.500 7.500-6.500"/>'
 };
 function icon(name, cls) {
   assert(ICONS[name] !== undefined, 'icon ' + name);
@@ -661,7 +692,7 @@ let savedJson = {};
 function maxNodeId(n) { return n.kind === 'leaf' ? n.id : Math.max(n.id, Math.max.apply(null, n.children.map(maxNodeId))); }
 function snapshot() {
   return {
-    ui: JSON.stringify({ layout: state.layout, colour: state.colour, timeFront: state.timeFront, volume: state.volume, muted: state.muted, loop: state.loop, mode: state.mode, scope: state.scope, grid: state.grid, sort: state.sort, order: state.order, layouts: state.layouts }),
+    ui: JSON.stringify({ layout: state.layout, colour: state.colour, timeFront: state.timeFront, volume: state.volume, muted: state.muted, loop: state.loop, mode: state.mode, scope: state.scope, grid: state.grid, sort: state.sort, order: state.order, layouts: state.layouts, starfield: state.starfield }),
     playlist: JSON.stringify({ paths: state.queue.map(function (q) { return trackOf(q).path; }), qi: state.qi, pos: Math.floor(state.pos) })
   };
 }
@@ -699,6 +730,9 @@ function restoreState(saved) {
     if (ui.layouts !== undefined) {
       assert(Array.isArray(ui.layouts) && ui.layouts.every(function (l) { return typeof l.name === 'string' && l.layout.kind !== undefined; }), 'saved layouts');
       state.layouts = ui.layouts;
+    }
+    if (ui.starfield !== undefined && ['A', 'B', 'C'].includes(ui.starfield.variant)) {
+      state.starfield = { variant: ui.starfield.variant };
     }
   }
   if (saved.playlist !== undefined) {
@@ -758,7 +792,7 @@ function galaxyCss() {
 }
 
 /* ---------- state ---------- */
-const MODES = [['people', 'People', 'person'], ['art', 'Art', 'disc'], ['time', 'Time', 'hourglass'], ['groups', 'Groups', 'venn'], ['lists', 'Lists', 'list']];
+const MODES = [['people', 'People', 'person'], ['art', 'Art', 'disc'], ['time', 'Time', 'hourglass'], ['groups', 'Groups', 'venn'], ['lists', 'Lists', 'list'], ['starfield', 'Starfield', 'starfield']];
 const EDITORS = {
   browse: { name: 'Browser', icon: 'spiral' }, album: { name: 'Album', icon: 'square' }, credits: { name: 'Credits', icon: 'people' },
   versions: { name: 'Versions', icon: 'box' }, related: { name: 'Related', icon: 'spark' }, queue: { name: 'Playlist', icon: 'list' },
@@ -822,7 +856,8 @@ function freshState() {
     layouts: [],   /* the layouts Coucou saved: { name, layout } */
     qsel: [], qanchor: null,   /* the playlist entries selected (their ids), and the one a Shift-click counts from */
     explore: false, focus: null, grid: { on: false, size: 150, captions: false }, sort: null, full: null,
-    order: { sort: 'year', group: null, desc: false }, orderMenu: false, colour: { mode: 'playing', bg: 262, accent: 80 }, timeFront: 'newest'
+    order: { sort: 'year', group: null, desc: false }, orderMenu: false, colour: { mode: 'playing', bg: 262, accent: 80 }, timeFront: 'newest',
+    starfield: { variant: 'C' }
   };
 }
 
@@ -1328,11 +1363,2144 @@ window.addEventListener('resize', fillVlistsSoon);
 /* how many covers either side of the middle the cover flow draws; the rest stand where they cannot be seen */
 const FLOW_REACH = 12;
 
+/* ---------- starfield / galaxy lens (adapted from docs/studies/261126-Starfield.html for real libraries) ---------- */
+function viewStarfield() {
+  return '<div class="sf-host" id="sf-host"></div>';
+}
+
+const SF = (function () {
+  const LEVELS = ['Library', 'Group', 'Genre', 'Artist', 'Album'];
+  const LEVEL_NOTE = [
+    'Every album is a star, coloured by its music family. Super-groups stand side by side, branches are genres, time expands where your collection is densest.',
+    'The group opens up: its records turn into covers, its genres get names, the other groups step aside, and lines show shared artists.',
+    'One genre through time: the covers grow, every artist gets a name and a thread through their records.',
+    'The artist in the middle, their records around them in rows by time, records they played on in gold.',
+    'The record pulled forward with its related albums below — click any related album or label to jump to it.'
+  ];
+  const FAMILIES = [
+    { name: 'Classical & Score', hue: 225, keys: ['classical', 'baroque', 'romantic', 'opera', 'orchestra', 'symphon', 'chamber', 'soundtrack', 'score', 'ost', 'neoclassical', 'modern classical', 'contemporary classical', 'choral', 'piano'] },
+    { name: 'Jazz & Blues', hue: 200, keys: ['jazz', 'bop', 'swing', 'fusion', 'blues', 'ragtime', 'bossa', 'nu-jazz', 'acid jazz', 'smooth jazz', 'modal', 'avant-garde jazz'] },
+    { name: 'Folk, World & Reggae', hue: 145, keys: ['folk', 'acoustic', 'country', 'bluegrass', 'celtic', 'world', 'reggae', 'dub', 'dancehall', 'ska', 'afro', 'latin', 'salsa', 'samba', 'cumbia', 'flamenco', 'rai', 'raï', 'arabic', 'balkan', 'traditional', 'ethnic'] },
+    { name: 'Rock, Punk & Metal', hue: 12, keys: ['rock', 'punk', 'metal', 'grunge', 'shoegaze', 'emo', 'indie', 'alt', 'post-', 'prog', 'psychedelic', 'kraut', 'new wave', 'darkwave', 'coldwave', 'goth', 'hardcore', 'garage rock', 'stoner', 'doom', 'thrash'] },
+    { name: 'Pop & Chanson', hue: 325, keys: ['pop', 'chanson', 'variete', 'variété', 'synth-pop', 'synthpop', 'electropop', 'dream pop', 'europop', 'k-pop', 'j-pop', 'french pop'] },
+    { name: 'Disco, Funk & Soul', hue: 38, keys: ['disco', 'italo', 'nu-disco', 'nudisco', 'boogie', 'funk', 'soul', 'r&b', 'rnb', 'motown', 'gospel', 'neo-soul', 'p-funk'] },
+    { name: 'Hip-Hop & Rap', hue: 280, keys: ['hip-hop', 'hip hop', 'hiphop', 'rap', 'trap', 'boom bap', 'grime', 'drill', 'turntablism', 'instrumental hip'] },
+    { name: 'Electronic & Club', hue: 175, keys: ['electronic', 'electro', 'house', 'techno', 'trance', 'idm', 'ambient', 'downtempo', 'trip', 'drum', 'dnb', 'jungle', 'breakbeat', 'breaks', 'dubstep', 'garage', 'ukg', 'acid', 'minimal', 'synth', 'ebm', 'industrial', 'dance', 'club', 'edm', 'rave', 'eurodance', 'chill', 'lo-fi', 'lofi', 'vaporwave', 'footwork', 'bass', 'leftfield'] }
+  ];
+  const FAMILY_ORDER = {};
+  FAMILIES.forEach(function (f, i) { FAMILY_ORDER[f.name] = i; });
+  FAMILY_ORDER['Other'] = FAMILIES.length;
+
+  function matchFamilyByName(genreName) {
+    const low = genreName.toLowerCase();
+    let bestFam = null, bestLen = 0;
+    for (let i = 0; i < FAMILIES.length; i++) {
+      const fam = FAMILIES[i];
+      for (let j = 0; j < fam.keys.length; j++) {
+        const kw = fam.keys[j];
+        if (low.includes(kw) && kw.length > bestLen) { bestLen = kw.length; bestFam = fam.name; }
+      }
+    }
+    return bestFam;
+  }
+
+  const REL_KINDS = [['artist', 'Same artist', '#ffffff'], ['people', 'Shared people', '#5cb8ff'], ['label', 'Same label', '#f2b233'], ['genre', 'Shared genre', '#c48aff']];
+  const REL_MAX = { artist: 6, people: 8, label: 6, genre: 6 };
+  const PN = 13;
+  const CORNERS = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
+  const WORLDS = {
+    A: { name: 'Tilted map', squeeze: 0.94, circular: false, push: 0.05, tgain: 1, pitch: [40, 27, 29, 42, 18],
+      pos: function (u, n, lift, _h, w) {
+        const mw = (w && w.mwFn) ? w.mwFn(w, n) : (D && w && D.MAP && D.MAP.mollWidth) ? D.MAP.mollWidth(w, n) : 1;
+        const du = u - 0.5, dn = n - 0.5;
+        const gx = du * 1160 * mw, gz = dn * 1240;
+        const rr = Math.hypot(gx / 680, gz / 620);
+        const mag = 1 + 0.32 / (1 + rr * rr * 2.0);
+        return [gx * mag, lift + rr * rr * 105, 320 - n * 1240 + du * du * 520];
+      } },
+    B: { name: 'Time tunnel', squeeze: 0.86, circular: true, push: 0.03, tgain: 1.35, pitch: [0, 13, 28, 38, 16],
+      pos: function (u, n, lift) { const th = -Math.PI / 2 + (u - 0.5) * 2 * Math.PI, r = 270 - lift; return [r * Math.cos(th), r * Math.sin(th), 200 - n * 2000]; } },
+    C: { name: 'Galaxy', squeeze: 0.6, circular: true, push: 0.03, tgain: 1, pitch: [38, 32, 32, 44, 22],
+      pos: function (u, n, lift, h) { const r = 60 + (1 - n) * 680, th = (u - 0.5) * 2 * Math.PI + 1.5 * (1 - n); return [r * Math.sin(th), lift + h * (6 + 26 * n), r * Math.cos(th)]; } }
+  };
+
+  function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul3(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len3(a) { return Math.sqrt(dot3(a, a)); }
+  function norm3(a) { const l = len3(a); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function smooth(t) { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); }
+  function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function rotAround(v, axis, ang) {
+    const c = Math.cos(ang), s = Math.sin(ang), kv = cross3(axis, v), kd = dot3(axis, v);
+    return [v[0] * c + kv[0] * s + axis[0] * kd * (1 - c), v[1] * c + kv[1] * s + axis[1] * kd * (1 - c), v[2] * c + kv[2] * s + axis[2] * kd * (1 - c)];
+  }
+  function median(xs) { if (xs.length === 0) { return 0.5; } const s = xs.slice().sort(function (p, q) { return p - q; }); return s[Math.floor(s.length / 2)]; }
+  function wrapNear(u, ref) { return u + Math.round(ref - u); }
+  function nOfT(w, t) { return w.near === 'new' ? 1 - t : t; }
+
+  function hslToRgbArr(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2 + 2) % 2 - 1)), m = l - c / 2;
+    const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(((h % 360 + 360) % 360) / 60)];
+    return rgb.map(function (v) { return (v + m) * 255; });
+  }
+
+  function drawProcCover(x, a, ox, oy, s) {
+    const h = a.hue, bh = a.bgHue;
+    const r = rng(hashStr(a.title) + 11);
+    x.save();
+    x.beginPath(); x.rect(ox, oy, s, s); x.clip();
+    x.fillStyle = 'hsl(' + bh + ' 32% 19%)'; x.fillRect(ox, oy, s, s);
+    const pad = s * 0.11, iw = s * 0.78;
+    x.save();
+    x.beginPath(); x.rect(ox + pad, oy + pad, iw, iw); x.clip();
+    if (a.style === 0) {
+      const g = x.createLinearGradient(ox, oy + s, ox + s, oy);
+      g.addColorStop(0, 'hsl(' + h + ' 55% 55%)'); g.addColorStop(1, 'hsl(' + ((h + 40) % 360) + ' 40% 22%)');
+      x.fillStyle = g; x.beginPath();
+      x.moveTo(ox + s * 0.12, oy + s * 0.86); x.lineTo(ox + s * 0.55, oy + s * 0.26); x.lineTo(ox + s * 0.82, oy + s * 0.62); x.closePath(); x.fill();
+    } else if (a.style === 1) {
+      const cx = ox + (0.3 + r() * 0.4) * s, cy = oy + (0.3 + r() * 0.4) * s;
+      for (let i = 5; i > 0; i--) { x.fillStyle = 'hsl(' + ((h + i * 22) % 360) + ' 50% ' + (22 + i * 8) + '%)'; x.beginPath(); x.arc(cx, cy, i * 0.08 * s, 0, Math.PI * 2); x.fill(); }
+    } else if (a.style === 2) {
+      x.translate(ox + s / 2, oy + s / 2); x.rotate(Math.floor(r() * 180) * Math.PI / 180);
+      for (let i = 0; i < 7; i++) { x.fillStyle = 'hsl(' + ((h + i * 14) % 360) + ' 55% ' + (40 + i * 4) + '%)'; x.fillRect(-s * 0.7, (-0.4 + i * 0.12) * s, s * 1.4, (0.03 + r() * 0.06) * s); }
+    } else {
+      x.globalAlpha = 0.75;
+      for (let i = 0; i < 4; i++) { x.fillStyle = 'hsl(' + ((h + i * 40) % 360) + ' 55% 50%)'; x.beginPath(); x.arc(ox + (0.22 + r() * 0.56) * s, oy + (0.22 + r() * 0.56) * s, (0.1 + r() * 0.16) * s, 0, Math.PI * 2); x.fill(); }
+    }
+    x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = Math.max(0.6, s * 0.008);
+    x.strokeRect(ox + pad, oy + pad, iw, iw);
+    x.restore();
+  }
+
+  const GALAXY_SPRITE = (function () {
+    const w = 1200, h = 700, c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    const cx = w / 2, cy = h / 2;
+    x.save(); x.filter = 'blur(18px)'; x.globalAlpha = 0.55; x.lineWidth = 26;
+    [[300, 105, '#6a5aa8', -16], [450, 165, '#7a3f7c', -22], [180, 60, '#c98aa0', -10], [380, 130, '#4a5aa8', -19]].forEach(function (e) {
+      x.save(); x.translate(cx, cy); x.rotate(e[3] * Math.PI / 180); x.strokeStyle = e[2]; x.beginPath(); x.ellipse(0, 0, e[0], e[1], 0, 0, Math.PI * 2); x.stroke(); x.restore();
+    });
+    x.restore();
+    x.save(); x.translate(cx, cy); x.scale(1.8, 1);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 150);
+    g.addColorStop(0, 'rgba(244,217,192,.9)'); g.addColorStop(0.16, 'rgba(185,138,168,.45)'); g.addColorStop(1, 'rgba(58,40,104,0)');
+    x.fillStyle = g; x.fillRect(-w, -h, 2 * w, 2 * h);
+    x.restore();
+    const r = rng(42);
+    for (let i = 0; i < 260; i++) {
+      const a = r() * Math.PI * 2, d = Math.pow(r(), 0.7);
+      x.globalAlpha = (0.3 + r() * 0.7) * (1 - d);
+      x.fillStyle = pick(r, ['#ffffff', '#ffd9d9', '#cfd8ff', '#ff9ab0']);
+      x.beginPath(); x.arc(cx + Math.cos(a) * d * 520, cy + Math.sin(a) * d * 190, 0.5 + r() * 1.5, 0, Math.PI * 2); x.fill();
+    }
+    return c;
+  })();
+
+  const SKY_GROUPS = (function () {
+    const r = rng(7), m = new Map();
+    for (let i = 0; i < 1400; i++) {
+      const z = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - z * z);
+      const st = { p: [Math.cos(a) * s * 9000, z * 9000, Math.sin(a) * s * 9000], a: 0.25 + r() * 0.75, s: r() < 0.08 ? 2 : 1, c: pick(r, ['#ffffff', '#ffffff', '#ffd9d9', '#cfd8ff', '#ff9ab0']) };
+      const al = Math.round(st.a * 4) / 4, key = st.c + al;
+      if (!m.has(key)) { m.set(key, { c: st.c, a: al, stars: [] }); }
+      m.get(key).stars.push(st);
+    }
+    return Array.from(m.values());
+  })();
+
+  let wrap = null, cvBg = null, cvGl = null, cvFg = null, glCtx = null, noteEl = null, rulerEl = null, rmarkEl = null, tipEl = null, emptyEl = null;
+  let BG = null, FG = null, ro = null;
+  let dataKey = '', D = null;
+  let KF = new Map(), relCache = new Map();
+  let VIEW = { w: 1, h: 1, dpr: 1 };
+  let HIT = { x: new Float32Array(0), y: new Float32Array(0), r: new Float32Array(0), a: new Float32Array(0), z: new Float32Array(0) };
+  const hits = [];
+  let marbleHits = [], mainMarbleScreen = null, candidateMarble = null, hoverMarbleId = null;
+  let mixPosBuf = new Float32Array(0), mixPBuf = new Float32Array(0);
+  const labelAlpha = new Map();
+  const view = { path: [], L: 0, targetL: 0, route: null, drag: { yaw: 0, pitch: 0 }, pan: { x: 0, y: 0 }, spin: 0, turns: 0, morph: null, hover: null, hoverRel: null };
+  let rafId = 0, lastT = 0, frameDt = 0.016, scene = null, dragging = false, downAt = null, mounted = false, crumbKey = '';
+  let atlas = null, tileCanvas = null, coverQueue = [], coverRunId = 0, coverActive = 0, coverLoadedSinceMip = 0;
+  const bigImgs = new Map();
+
+  function buildData(list) {
+    const N = Math.min(list.length, 16383);
+    const items = new Array(N);
+    const artistMap = new Map(), idxArtist = [], idxPerson = new Map(), idxLabel = new Map(), idxGenre = new Map();
+    const genreHue = {};
+    const datedYears = [];
+    let minY = 2025, maxY = 1950, hasDated = false;
+    for (let i = 0; i < N; i++) {
+      const a = list[i];
+      if (a.year > 0) { hasDated = true; minY = Math.min(minY, a.year); maxY = Math.max(maxY, a.year); datedYears.push(a.year); }
+    }
+    if (!hasDated) { minY = 1960; maxY = 2025; }
+    const Y0 = Math.min(1949, minY - 1), Y1 = Math.max(2025, maxY + 1);
+
+    for (let i = 0; i < N; i++) {
+      const a = list[i];
+      const g0 = a.genres.length > 0 ? a.genres[0] : 'Other';
+      let arId = artistMap.get(a.artist);
+      if (arId === undefined) { arId = idxArtist.length; artistMap.set(a.artist, arId); idxArtist.push({ id: arId, name: a.artist, albums: [], home: g0 }); }
+      const yEff = a.year > 0 ? a.year : Y0;
+      const people = namesOn(a);
+      const it = {
+        id: i, a: a, title: a.title, year: a.year, yEff: yEff, genre: g0, branch: g0, group: 'Other',
+        genres: a.genres.length > 0 ? a.genres : ['Other'], artistId: arId, artistName: a.artist,
+        labels: a.labels || [], people: people, u: 0.5, t: 0.5, jh: 0, col: 0, row: 0
+      };
+      items[i] = it;
+      idxArtist[arId].albums.push(it);
+      it.genres.forEach(function (g) {
+        if (!idxGenre.has(g)) { idxGenre.set(g, []); }
+        idxGenre.get(g).push(it);
+      });
+      people.forEach(function (p) {
+        if (!idxPerson.has(p)) { idxPerson.set(p, []); }
+        idxPerson.get(p).push(it);
+      });
+      it.labels.forEach(function (lb) {
+        if (!idxLabel.has(lb)) { idxLabel.set(lb, []); }
+        idxLabel.get(lb).push(it);
+      });
+    }
+
+    /* Map genres -> Super-Groups (known family keywords first, then shared artist/tag similarity fallback) */
+    const genreToFam = new Map();
+    idxGenre.forEach(function (_list, g) {
+      if (g === 'Other') { genreToFam.set(g, 'Other'); return; }
+      const m = matchFamilyByName(g);
+      if (m !== null) { genreToFam.set(g, m); }
+    });
+    const genreCoFam = new Map();
+    function addFamScore(g, fam, pts) {
+      if (!fam || fam === 'Other') { return; }
+      if (!genreCoFam.has(g)) { genreCoFam.set(g, new Map()); }
+      const m = genreCoFam.get(g);
+      m.set(fam, (m.get(fam) || 0) + pts);
+    }
+    items.forEach(function (it) {
+      const fams = [];
+      it.genres.forEach(function (g) { const f = genreToFam.get(g); if (f && fams.indexOf(f) < 0) { fams.push(f); } });
+      if (fams.length > 0) {
+        it.genres.forEach(function (g) { if (!genreToFam.has(g)) { fams.forEach(function (f) { addFamScore(g, f, 2); }); } });
+      }
+    });
+    idxArtist.forEach(function (ar) {
+      const fams = new Map();
+      ar.albums.forEach(function (it) {
+        it.genres.forEach(function (g) { const f = genreToFam.get(g); if (f) { fams.set(f, (fams.get(f) || 0) + 1); } });
+      });
+      if (fams.size > 0) {
+        ar.albums.forEach(function (it) {
+          if (!genreToFam.has(it.genre)) {
+            fams.forEach(function (cnt, f) { addFamScore(it.genre, f, 3 * cnt); });
+          }
+        });
+      }
+    });
+    items.forEach(function (it) {
+      if (genreToFam.has(it.genre)) { it.group = genreToFam.get(it.genre); return; }
+      const scores = genreCoFam.get(it.genre);
+      let best = 'Other', bestScore = 0;
+      if (scores) {
+        scores.forEach(function (sc, fam) { if (sc > bestScore) { bestScore = sc; best = fam; } });
+      }
+      genreToFam.set(it.genre, best);
+      it.group = best;
+    });
+
+    /* Coherent hues per Super-Group, subtle shift per genre */
+    FAMILIES.forEach(function (f) { genreHue[f.name] = f.hue; });
+    genreHue['Other'] = 260;
+    idxGenre.forEach(function (_list, g) {
+      const fam = genreToFam.get(g) || 'Other';
+      const base = genreHue[fam] !== undefined ? genreHue[fam] : 260;
+      const delta = (hashStr(g) % 33) - 16;
+      genreHue[g] = (base + delta + 360) % 360;
+    });
+
+    idxArtist.forEach(function (ar) {
+      ar.albums.sort(function (p, q) { return p.yEff - q.yEff; });
+      const gc = {}; let bestG = ar.albums[0].genre, bestN = 0;
+      ar.albums.forEach(function (it) { gc[it.genre] = (gc[it.genre] || 0) + 1; if (gc[it.genre] > bestN) { bestN = gc[it.genre]; bestG = it.genre; } });
+      ar.home = bestG;
+    });
+
+    /* Adaptive non-linear time scale (65% album density + 35% linear span) */
+    const W = 1600, H = 1000;
+    const spanY = Math.max(1, Y1 - Y0);
+    const yearCounts = new Int32Array(spanY + 1);
+    for (let i = 0; i < N; i++) {
+      if (items[i].year > 0) { yearCounts[clamp(items[i].year - Y0, 0, spanY)] += 1; }
+    }
+    const datedN = Math.max(1, datedYears.length);
+    const tCurve = new Float64Array(spanY + 1);
+    let cumD = 0;
+    for (let yi = 0; yi <= spanY; yi++) {
+      const qMid = hasDated ? (cumD + yearCounts[yi] * 0.5) / datedN : yi / spanY;
+      tCurve[yi] = hasDated ? (0.65 * qMid + 0.35 * (yi / spanY)) : (yi / spanY);
+      cumD += yearCounts[yi];
+    }
+    const t0Min = tCurve[0], t0Span = Math.max(1e-6, tCurve[spanY] - t0Min);
+    for (let yi = 0; yi <= spanY; yi++) { tCurve[yi] = (tCurve[yi] - t0Min) / t0Span; }
+    const slopeLow = tCurve[Math.min(1, spanY)] - tCurve[0];
+    const slopeHigh = tCurve[spanY] - tCurve[Math.max(0, spanY - 1)];
+    const yearT = function (y) {
+      if (y <= Y0) { return (y - Y0) * Math.max(0.002, slopeLow); }
+      if (y >= Y1) { return 1 + (y - Y1) * Math.max(0.002, slopeHigh); }
+      const f = y - Y0, i0 = Math.floor(f), frac = f - i0;
+      return tCurve[i0] + (tCurve[Math.min(spanY, i0 + 1)] - tCurve[i0]) * frac;
+    };
+    const yearY = function (y) { return (1 - yearT(y)) * H; };
+    const mollGrid = new Float64Array(101), mollWts = new Float64Array(101);
+    for (let yi = 0; yi <= spanY; yi++) {
+      const tk = clamp(Math.round(tCurve[yi] * 100), 0, 100);
+      mollGrid[tk] += yearCounts[yi]; mollWts[tk] += 1;
+    }
+    for (let k = 0; k <= 100; k++) { if (mollWts[k] > 0) { mollGrid[k] /= mollWts[k]; } }
+    const smoothM = new Float64Array(101);
+    let maxM = 1e-6;
+    for (let k = 0; k <= 100; k++) {
+      let sum = 0, wt = 0;
+      for (let j = Math.max(0, k - 18); j <= Math.min(100, k + 18); j++) {
+        const wgt = Math.exp(-((j - k) * (j - k)) / 90);
+        sum += mollGrid[j] * wgt; wt += wgt;
+      }
+      smoothM[k] = wt > 0 ? sum / wt : 0;
+      if (smoothM[k] > maxM) { maxM = smoothM[k]; }
+    }
+    for (let k = 0; k <= 100; k++) {
+      const t = k / 100;
+      const lat = (t - 0.5) * Math.PI * 0.94;
+      const sphere = Math.max(0.08, Math.cos(lat));
+      const dens = Math.pow(smoothM[k] / maxM, 0.55);
+      smoothM[k] = clamp(sphere * (0.58 + 0.68 * dens), 0.10, 1.38);
+    }
+    const mollWidth = function (w, n) {
+      const t = clamp(w && w.near === 'new' ? 1 - n : n, 0, 1);
+      const f = t * 100, i0 = Math.floor(f), i1 = Math.min(100, i0 + 1);
+      return smoothM[i0] + (smoothM[i1] - smoothM[i0]) * (f - i0);
+    };
+
+    /* Compute adaptive era ticks (Centuries / Half-Centuries / Decades merged where sparse) */
+    const countSpan = function (a, b) {
+      let c = 0;
+      for (let y = Math.max(Y0, a); y < Math.min(Y1 + 1, b); y++) { c += yearCounts[y - Y0]; }
+      return c;
+    };
+    const centuryLabel = function (c) {
+      const num = Math.floor(c / 100) + 1;
+      const mod = num % 100, suf = (mod >= 11 && mod <= 13) ? 'th' : (num % 10 === 1 ? 'st' : num % 10 === 2 ? 'nd' : num % 10 === 3 ? 'rd' : 'th');
+      return num + suf + ' c.';
+    };
+    const spanLabel = function (a, b) {
+      if (b - a >= 100 && a % 100 === 0) { return centuryLabel(a); }
+      if (b - a <= 10) { return String(a); }
+      return a + '–' + String(b - 1).slice(-2);
+    };
+    const eras = [];
+    const firstActiveY = hasDated ? Math.max(Y0, Math.floor(minY / 10) * 10) : 1960;
+    const startCent = Math.floor(firstActiveY / 100) * 100;
+    const endCent = Math.ceil((Y1 + 1) / 100) * 100;
+    for (let c = startCent; c < endCent; c += 100) {
+      const cEnd = c + 100;
+      if (cEnd <= firstActiveY || c > Y1) { continue; }
+      const nC = countSpan(c, cEnd);
+      const dtC = yearT(Math.min(Y1, cEnd)) - yearT(Math.max(firstActiveY, c));
+      if (hasDated && nC === 0 && c < minY) { continue; }
+      if (hasDated && cEnd <= 2000 && (nC < Math.max(12, datedN * 0.03) || dtC < 0.09)) {
+        const yMark = Math.max(firstActiveY, c);
+        eras.push({ y: yMark, t: yearT(yMark), label: centuryLabel(c) });
+        continue;
+      }
+      for (let h = c; h < cEnd; h += 50) {
+        const hEnd = h + 50;
+        if (hEnd <= firstActiveY || h > Y1) { continue; }
+        const nH = countSpan(h, hEnd);
+        const dtH = yearT(Math.min(Y1, hEnd)) - yearT(Math.max(firstActiveY, h));
+        if (hasDated && hEnd <= 2000 && (nH < Math.max(8, datedN * 0.022) || dtH < 0.075)) {
+          const yMark = Math.max(firstActiveY, h);
+          eras.push({ y: yMark, t: yearT(yMark), label: spanLabel(yMark, hEnd) });
+          continue;
+        }
+        let dStart = Math.max(firstActiveY, h);
+        for (let d = dStart; d < Math.min(Y1 + 1, hEnd); d += 10) {
+          const dNext = Math.min(hEnd, d + 10);
+          const nRun = countSpan(dStart, dNext);
+          const dtRun = yearT(Math.min(Y1, dNext)) - yearT(dStart);
+          const hasNext = dNext < Math.min(Y1 + 1, hEnd);
+          const sparse = hasDated && nRun < Math.max(6, datedN * 0.018) && dtRun < 0.055;
+          if (sparse && hasNext) { continue; }
+          if (!hasDated || nRun > 0 || dNext >= Y1 || eras.length === 0) {
+            eras.push({ y: dStart, t: yearT(dStart), label: spanLabel(dStart, dNext) });
+          }
+          dStart = dNext;
+        }
+      }
+    }
+    if (eras.length === 0) { eras.push({ y: 2000, t: yearT(2000), label: '2000' }); }
+
+    const genreArtists = {}, groupArtists = {};
+    items.forEach(function (it) {
+      it.genres.forEach(function (g) { if (genreArtists[g] === undefined) { genreArtists[g] = new Set(); } genreArtists[g].add(it.artistId); });
+      if (groupArtists[it.group] === undefined) { groupArtists[it.group] = new Set(); }
+      groupArtists[it.group].add(it.artistId);
+    });
+
+    /* Pack map by Super-Group, with intra-group genres ordered by artist/tag similarity */
+    const byGroup = new Map();
+    items.forEach(function (it) { if (!byGroup.has(it.group)) { byGroup.set(it.group, []); } byGroup.get(it.group).push(it); });
+    const groups = Array.from(byGroup.entries()).map(function (kv) {
+      const al = kv[1].slice().sort(function (x, y) { return x.yEff - y.yEff; });
+      return { g: kv[0], albums: al, wt: Math.pow(al.length, 0.72), x0: 0, w: 0, cx: 0, first: al[0].yEff, styles: [], gap: 0 };
+    }).sort(function (x, y) {
+      const ox = FAMILY_ORDER[x.g] !== undefined ? FAMILY_ORDER[x.g] : 99;
+      const oy = FAMILY_ORDER[y.g] !== undefined ? FAMILY_ORDER[y.g] : 99;
+      return ox - oy || y.albums.length - x.albums.length;
+    });
+    const genreSim = function (g1, g2) {
+      const s1 = genreArtists[g1], s2 = genreArtists[g2];
+      if (!s1 || !s2) { return 0; }
+      let n = 0; s1.forEach(function (id) { if (s2.has(id)) { n++; } }); return n;
+    };
+    let totalWt = 0; groups.forEach(function (b) { totalWt += b.wt; });
+    let acc = 0;
+    groups.forEach(function (b) {
+      b.x0 = acc; b.w = totalWt > 0 ? W * b.wt / totalWt : W; acc += b.w; b.cx = b.x0 + b.w / 2;
+      const info = new Map();
+      b.albums.forEach(function (it) {
+        if (!info.has(it.branch)) { info.set(it.branch, { name: it.branch, first: it.yEff, last: it.yEff, n: 0 }); }
+        const inf = info.get(it.branch); inf.last = Math.max(inf.last, it.yEff); inf.n += 1;
+      });
+      const raw = Array.from(info.values()).sort(function (p, q) { return q.n - p.n || p.name.localeCompare(q.name); });
+      const ordered = [];
+      if (raw.length > 0) {
+        ordered.push(raw.shift());
+        while (raw.length > 0) {
+          let bestIdx = 0, bestSide = 1, bestSc = -1;
+          const leftName = ordered[0].name, rightName = ordered[ordered.length - 1].name;
+          for (let ri = 0; ri < raw.length; ri++) {
+            const cand = raw[ri];
+            const sl = genreSim(cand.name, leftName), sr = genreSim(cand.name, rightName);
+            if (sl > bestSc) { bestSc = sl; bestIdx = ri; bestSide = 0; }
+            if (sr >= bestSc) { bestSc = sr; bestIdx = ri; bestSide = 1; }
+          }
+          const pick = raw.splice(bestIdx, 1)[0];
+          if (bestSide === 0) { ordered.unshift(pick); } else { ordered.push(pick); }
+        }
+      }
+      b.styles = ordered;
+      b.gap = b.w / (b.styles.length + 1);
+      b.styles.forEach(function (st, k) {
+        st.x = b.x0 + b.gap * (k + 1);
+      });
+    });
+
+    function tryPack(s, force) {
+      const step = s + 1.5;
+      const offs = [];
+      const rx = force ? 80 : 60, ry = force ? 24 : 10;
+      for (let ix = -rx; ix <= rx; ix++) { for (let iy = -ry; iy <= ry; iy++) { offs.push([ix * step / 2, iy * step / 2, ix * ix + iy * iy * 4]); } }
+      offs.sort(function (p, q) { return p[2] - q[2]; });
+      const grid = new Map();
+      const cellOf = function (v) { return Math.floor(v / step); };
+      function free(x, y) {
+        const cx = cellOf(x), cy = cellOf(y);
+        for (let i = cx - 1; i <= cx + 1; i++) {
+          for (let j = cy - 1; j <= cy + 1; j++) {
+            const l = grid.get(i + ',' + j);
+            if (l === undefined) { continue; }
+            for (let k = 0; k < l.length; k++) { if (Math.abs(l[k].x - x) < step && Math.abs(l[k].y - y) < step) { return false; } }
+          }
+        }
+        return true;
+      }
+      const pos = new Array(N);
+      for (let bi = 0; bi < groups.length; bi++) {
+        const b = groups[bi];
+        for (let ai = 0; ai < b.albums.length; ai++) {
+          const it = b.albums[ai];
+          const st = b.styles.find(function (x) { return x.name === it.branch; });
+          const jr = rng(it.id * 7919 + 3);
+          const px = clamp(st.x + (jr() - 0.5) * Math.max(s * 1.2, b.gap * 0.75), b.x0 + s / 2, b.x0 + b.w - s / 2);
+          const py = yearY(it.yEff + (jr() - 0.5));
+          let placed = null;
+          for (let oi = 0; oi < offs.length; oi++) {
+            const x = px + offs[oi][0], y = py + offs[oi][1];
+            if (x - s / 2 < 0 || x + s / 2 > W || y - s / 2 < -6 || y + s / 2 > H + 4) { continue; }
+            if (free(x, y)) { placed = { x: x, y: y }; break; }
+          }
+          if (placed === null) {
+            if (!force) { return null; }
+            placed = { x: clamp(px, 2, W - 2), y: clamp(py, 2, H - 2) };
+          }
+          const key = cellOf(placed.x) + ',' + cellOf(placed.y);
+          if (!grid.has(key)) { grid.set(key, []); }
+          grid.get(key).push(placed);
+          pos[it.id] = placed;
+        }
+      }
+      return pos;
+    }
+
+    let s = 24, pos = null;
+    const stepsS = [24, 20, 16, 13, 10, 8, 6, 4];
+    for (let si = 0; si < stepsS.length; si++) {
+      s = stepsS[si];
+      pos = tryPack(s, si === stepsS.length - 1);
+      if (pos !== null) { break; }
+    }
+    items.forEach(function (it) {
+      it.u = pos[it.id].x / W; it.t = 1 - pos[it.id].y / H;
+      const r = rng(it.id * 131 + 7);
+      it.jh = (r() + r() + r() - 1.5) * 1.4;
+    });
+
+    const toUT = function (x, y) { return [x / W, 1 - y / H]; };
+    const bez = function (a, b, c, d, q) { const m = 1 - q; return m * m * m * a + 3 * m * m * q * b + 3 * m * q * q * c + q * q * q * d; };
+    const quad = function (a, b, c, q) { const m = 1 - q; return m * m * a + 2 * m * q * b + q * q * c; };
+    let nmax = 1;
+    groups.forEach(function (b) { b.styles.forEach(function (st) { nmax = Math.max(nmax, st.n); }); });
+    const branches = [], branchMap = {}, bands = {};
+    groups.forEach(function (b) {
+      const y0 = Math.min(H + 10, yearY(b.first) + 26);
+      b.styles.forEach(function (st) {
+        const r = rng(hashStr(st.name));
+        const yb = yearY(st.first) + s * 0.6, yt = yearY(st.last + 1) - s * 0.4;
+        const pts = [];
+        for (let i = 0; i <= 18; i++) { const q = i / 18; pts.push(toUT(bez(b.cx, b.cx, st.x, st.x, q), bez(y0, (y0 + yb) / 2, yb + (y0 - yb) * 0.25, yb, q))); }
+        const steps = Math.max(14, Math.ceil((yb - yt) / 8));
+        const phase = r() * Math.PI * 2, freq = (1.5 + r() * 1.5) * Math.PI, amp = s * 0.42;
+        for (let i = 1; i <= steps; i++) {
+          const q = i / steps;
+          const yy = yb + (yt - yb) * q;
+          const wave = Math.sin(phase + q * freq) * Math.sin(q * Math.PI) * amp;
+          pts.push(toUT(st.x + wave, yy));
+        }
+        const cx = st.x, cy = yt;
+        const twigs = [0, 1, 2].map(function (k) {
+          const ex = cx + (k - 1) * 20 + (r() - 0.5) * 8, ey = cy - 22 - r() * 12, qx = cx + (k - 1) * 10, qy = cy - 12;
+          return [0, 0.25, 0.5, 0.75, 1].map(function (q) { return toUT(quad(cx, qx, ex, q), quad(cy, qy, ey, q)); });
+        });
+        const brObj = { i: branches.length, name: st.name, genre: b.g, n: st.n, pts: pts, twigs: twigs, w: (1.2 + 5 * Math.sqrt(st.n / nmax)) / W, first: st.first, last: st.last, x: st.x / W, start: toUT(st.x, yb) };
+        branches.push(brObj);
+        branchMap[b.g + '\u0001' + st.name] = brObj;
+      });
+      bands[b.g] = { g: b.g, x0: b.x0 / W, x1: (b.x0 + b.w) / W, c: b.cx / W, gap: b.gap / W, styles: b.styles.map(function (x) { return x.name; }), albums: b.albums };
+    });
+
+    const sizes = {};
+    Object.keys(WORLDS).forEach(function (v) {
+      const Wd = WORLDS[v], sw = { v: v, near: 'new', mwFn: mollWidth };
+      sizes[v] = items.map(function (it) {
+        const b = bands[it.group];
+        const u = b.c + (it.u - b.c) * Wd.squeeze, e = 0.002;
+        const d = len3(sub3(Wd.pos(u + e, 0.5, 0, 0, sw), Wd.pos(u - e, 0.5, 0, 0, sw))) / (2 * e);
+        const n = 1 - it.t;
+        const dn = len3(sub3(Wd.pos(u + e, n, 0, 0, sw), Wd.pos(u - e, n, 0, 0, sw))) / (2 * e);
+        return clamp(s / W * Math.min(d, dn) * Wd.squeeze * 0.95, 4.5, 26);
+      });
+    });
+
+    return {
+      N: N, items: items, artists: idxArtist, idxPerson: idxPerson, idxLabel: idxLabel, idxGenre: idxGenre,
+      genreHue: genreHue, genreArtists: genreArtists, groupArtists: groupArtists,
+      MAP: { W: W, H: H, s: s, Y0: Y0, Y1: Y1, eras: eras, groups: groups, bands: bands, branches: branches, branchMap: branchMap, yearT: yearT, mollWidth: mollWidth },
+      sizes: sizes
+    };
+  }
+
+  function genreCss(g, l) { return 'hsl(' + (D.genreHue[g] === undefined ? 260 : D.genreHue[g]) + ',65%,' + l + '%)'; }
+  function baseU(v, u) { const b = D.MAP.groups.find(function (x) { return u * D.MAP.W >= x.x0 && u * D.MAP.W <= x.x0 + x.w + 1e-6; }) || D.MAP.groups[0]; const bd = D.MAP.bands[b.g]; return bd.c + (u - bd.c) * WORLDS[v].squeeze; }
+  function branchFor(g, st) { return D.MAP.branchMap[g + '\u0001' + st] || D.MAP.branches[0]; }
+  function sharedArtists(g1, g2) {
+    const s1 = D.groupArtists[g1], s2 = D.groupArtists[g2];
+    if (!s1 || !s2) { return 0; }
+    let n = 0; s1.forEach(function (id) { if (s2.has(id)) { n++; } }); return n;
+  }
+  function relatedTo(it) {
+    if (relCache.has(it.id)) { return relCache.get(it.id); }
+    const out = new Map();
+    function rec(b) { if (!out.has(b)) { out.set(b, { b: b, artist: false, people: [], label: null, genres: [] }); } return out.get(b); }
+    D.artists[it.artistId].albums.forEach(function (b) { if (b !== it) { rec(b).artist = true; } });
+    it.people.forEach(function (p) {
+      if (p === it.artistName) { return; }
+      const l = D.idxPerson.get(p); if (!l) { return; }
+      l.forEach(function (b) { if (b !== it) { rec(b).people.push(p); } });
+    });
+    it.labels.forEach(function (lb) {
+      const l = D.idxLabel.get(lb); if (!l) { return; }
+      l.forEach(function (b) { if (b !== it && rec(b).label === null) { rec(b).label = lb; } });
+    });
+    it.genres.forEach(function (g) {
+      const l = D.idxGenre.get(g); if (!l) { return; }
+      l.forEach(function (b) { if (b !== it) { rec(b).genres.push(g); } });
+    });
+    const all = Array.from(out.values());
+    all.forEach(function (r) {
+      r.kind = r.artist ? 'artist' : r.people.length > 0 ? 'people' : r.label !== null ? 'label' : 'genre';
+      r.dy = Math.abs(r.b.yEff - it.yEff);
+    });
+    const near = function (x, y) { return x.dy - y.dy; };
+    const res = {
+      artist: all.filter(function (r) { return r.kind === 'artist'; }).sort(near),
+      people: all.filter(function (r) { return r.kind === 'people'; }).sort(function (x, y) { return y.people.length - x.people.length || near(x, y); }),
+      label: all.filter(function (r) { return r.kind === 'label'; }).sort(near),
+      genre: all.filter(function (r) { return r.kind === 'genre'; }).sort(function (x, y) { return y.genres.length - x.genres.length || near(x, y); })
+    };
+    REL_KINDS.forEach(function (k) { res[k[0] + 'All'] = res[k[0]].length; res[k[0]] = res[k[0]].slice(0, REL_MAX[k[0]]); });
+    relCache.set(it.id, res);
+    return res;
+  }
+  function reasonText(kind, r) {
+    if (kind === 'artist') { return r.b.year === 0 ? 'no year' : String(r.b.year); }
+    if (kind === 'people') { return r.people[0] + (r.people.length > 1 ? ' +' + (r.people.length - 1) : ''); }
+    if (kind === 'label') { return r.label; }
+    return r.genres.join(', ');
+  }
+
+  /* WebGL setup & dynamic cover atlas */
+  let GLR = null;
+  function initGL() {
+    if (GLR !== null) { return; }
+    const gl = cvGl.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
+    if (gl === null) { return; }
+    function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); assert(gl.getShaderParameter(s, gl.COMPILE_STATUS), 'sf shader: ' + gl.getShaderInfoLog(s)); return s; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec4 aPos; attribute vec2 aUv; attribute vec2 aLoc; attribute vec3 aCol; attribute vec4 aMix; attribute vec4 aRing; varying vec2 vUv; varying vec2 vLoc; varying vec3 vCol; varying vec4 vMix; varying vec4 vRing; void main() { gl_Position = aPos; vUv = aUv; vLoc = aLoc; vCol = aCol; vMix = aMix; vRing = aRing; }'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D uTex; varying vec2 vUv; varying vec2 vLoc; varying vec3 vCol; varying vec4 vMix; varying vec4 vRing; void main() { float star = vMix.x, alpha = vMix.y, ringW = vMix.z; vec4 cov = texture2D(uTex, vUv); vec2 q = abs(vLoc) - vec2(0.92); float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.08; if (vRing.a > 0.0 && sdf > -ringW) { cov = vec4(vRing.rgb, 1.0); } cov *= (1.0 - smoothstep(-0.025, 0.015, sdf)); float r2 = dot(vLoc, vLoc); float g = exp(-r2 * 7.0) * 0.55 + exp(-r2 * 60.0); vec4 st = vec4(vCol * g, g * 0.9); gl_FragColor = mix(cov, st, star) * alpha; }'));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const FL = 19;
+    const vbuf = gl.createBuffer(), ibuf = gl.createBuffer(), tex = gl.createTexture();
+    [['aPos', 4, 0], ['aUv', 2, 4], ['aLoc', 2, 6], ['aCol', 3, 8], ['aMix', 4, 11], ['aRing', 4, 15]].forEach(function (a) {
+      const loc = gl.getAttribLocation(prog, a[0]);
+      gl.enableVertexAttribArray(loc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbuf);
+      gl.vertexAttribPointer(loc, a[1], gl.FLOAT, false, FL * 4, a[2] * 4);
+    });
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.DEPTH_TEST);
+    GLR = { gl: gl, vbuf: vbuf, ibuf: ibuf, tex: tex, FL: FL, data: new Float32Array(0), maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE), AW: 4096, AH: 2048, TILE: 96, ACOLS: 42 };
+  }
+
+  function pumpCovers(runId) {
+    if (runId !== coverRunId || !mounted) { return; }
+    while (coverActive < 8 && coverQueue.length > 0) {
+      const it = coverQueue.shift();
+      coverActive += 1;
+      (function (item) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          coverActive -= 1;
+          if (runId !== coverRunId || GLR === null) { return; }
+          const tx = tileCanvas.getContext('2d');
+          tx.drawImage(img, 0, 0, GLR.TILE, GLR.TILE);
+          const ax = atlas.getContext('2d');
+          ax.drawImage(tileCanvas, item.col * GLR.TILE, item.row * GLR.TILE);
+          const g = GLR.gl;
+          g.bindTexture(g.TEXTURE_2D, GLR.tex);
+          g.texSubImage2D(g.TEXTURE_2D, 0, item.col * GLR.TILE, item.row * GLR.TILE, g.RGBA, g.UNSIGNED_BYTE, tileCanvas);
+          coverLoadedSinceMip += 1;
+          if (coverLoadedSinceMip >= 48 || (coverQueue.length === 0 && coverActive === 0)) {
+            g.generateMipmap(g.TEXTURE_2D);
+            coverLoadedSinceMip = 0;
+            kick();
+          }
+          pumpCovers(runId);
+        };
+        img.onerror = function () { coverActive -= 1; pumpCovers(runId); };
+        img.src = imageSrc(item.a.image);
+      })(it);
+    }
+  }
+
+  function uploadAtlas() {
+    initGL();
+    if (GLR === null || D === null) { return; }
+    const g = GLR.gl, N = D.N;
+    const AW = Math.min(4096, GLR.maxTex);
+    const AH = N <= 882 ? Math.min(2048, AW) : AW;
+    let TILE = 16;
+    const cands = [96, 64, 48, 32, 24, 16];
+    for (let i = 0; i < cands.length; i++) {
+      const t = cands[i], cols = Math.floor(AW / t), rows = Math.floor(AH / t);
+      if (cols * rows >= Math.max(1, N)) { TILE = t; break; }
+    }
+    const ACOLS = Math.floor(AW / TILE);
+    GLR.AW = AW; GLR.AH = AH; GLR.TILE = TILE; GLR.ACOLS = ACOLS;
+    if (atlas === null) { atlas = document.createElement('canvas'); }
+    atlas.width = AW; atlas.height = AH;
+    if (tileCanvas === null) { tileCanvas = document.createElement('canvas'); }
+    tileCanvas.width = TILE; tileCanvas.height = TILE;
+    const ax = atlas.getContext('2d');
+    ax.fillStyle = '#1a1430'; ax.fillRect(0, 0, AW, AH);
+    D.items.forEach(function (it) {
+      it.col = it.id % ACOLS; it.row = Math.floor(it.id / ACOLS);
+      drawProcCover(ax, it.a, it.col * TILE, it.row * TILE, TILE);
+    });
+    GLR.data = new Float32Array(Math.max(1, N) * 4 * GLR.FL);
+    g.bindBuffer(g.ARRAY_BUFFER, GLR.vbuf);
+    g.bufferData(g.ARRAY_BUFFER, GLR.data.byteLength, g.DYNAMIC_DRAW);
+    const idx = new Uint16Array(Math.max(1, N) * 6);
+    for (let i = 0; i < N; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); }
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, GLR.ibuf);
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER, idx, g.STATIC_DRAW);
+    g.bindTexture(g.TEXTURE_2D, GLR.tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+
+    HIT = { x: new Float32Array(N), y: new Float32Array(N), r: new Float32Array(N), a: new Float32Array(N), z: new Float32Array(N) };
+    coverRunId += 1; coverActive = 0; coverLoadedSinceMip = 0;
+    coverQueue = D.items.filter(function (it) { return it.a.image !== null; });
+    pumpCovers(coverRunId);
+  }
+
+  function worldNow() {
+    const v = state.starfield.variant;
+    /* Galaxy (C) defaults oldest-at-centre (D04: near === 'new'); Tilted map & Time tunnel follow Settings -> Time view */
+    const near = v === 'C' ? (state.timeFront === 'oldest' ? 'new' : 'new') : (state.timeFront === 'oldest' ? 'old' : 'new');
+    return { v: v, near: near };
+  }
+  function nearYear(w) { return w.near === 'new' ? D.MAP.Y1 + 2.5 : D.MAP.Y0 - 2.5; }
+  function albumPath(it) { return [it.group, it.branch, it.artistId, it.id]; }
+  function artistPath(ar) { const it = ar.albums[0]; return [it.group, it.branch, ar.id]; }
+  function pathName(path, k) {
+    if (k === 0 || k === 1) { return path[k]; }
+    if (k === 2) { return D.artists[path[2]].name; }
+    return D.items[path[3]].title;
+  }
+
+  function makeRemap(circular, c, h, gain, _push, _out) {
+    const sc = Math.max(1, gain), knee = Math.max(0.05, h * 1.45);
+    const raw = function (ad) { return (ad * sc) / (1 + (sc - 1) * (ad / (ad + knee))) * 0.72 + ad * 0.28; };
+    const maxR = raw(0.5);
+    return function (u) {
+      let d = u - c;
+      if (circular) { d -= Math.floor(d + 0.5); }
+      const ad = Math.abs(d);
+      const val = circular ? (raw(ad) / maxR * 0.5) : (raw(ad) * (0.48 / Math.max(0.48, maxR)));
+      return 0.5 + Math.sign(d) * val;
+    };
+  }
+  function frameAt(kf, u, n) {
+    const P = kf.W.pos, w = kf.w, e = 0.001, o = P(u, n, 0, 0, w);
+    let R = norm3(sub3(P(u + e, n, 0, 0, w), o)), F = norm3(sub3(P(u, n + e, 0, 0, w), o)), U = norm3(sub3(P(u, n, 1, 0, w), o));
+    if (kf.v === 'C' && kf.k >= 1) {
+      const toCenter = norm3([-o[0], 0, -o[2]]);
+      if (len3(toCenter) > 0.5) {
+        F = norm3(lerp3(F, toCenter, 0.85));
+        U = [0, 1, 0];
+        R = norm3(cross3(F, U));
+      }
+    }
+    return { o: o, R: R, F: F, U: U };
+  }
+  function camDir(fr, pitchDeg) {
+    const p = pitchDeg * Math.PI / 180;
+    return { fwd: norm3(sub3(mul3(fr.F, Math.cos(p)), mul3(fr.U, Math.sin(p)))), up: norm3(add3(mul3(fr.F, Math.sin(p)), mul3(fr.U, Math.cos(p)))) };
+  }
+  function fitCam(pts, dir, fov, margin, minHalf) {
+    const fwd = dir.fwd, right = norm3(cross3(fwd, dir.up)), up = cross3(right, fwd);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    pts.forEach(function (p) { const x = dot3(p, right), y = dot3(p, up), z = dot3(p, fwd); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+    if (!Number.isFinite(x0)) { x0 = -100; x1 = 100; y0 = -100; y1 = 100; z0 = -100; z1 = 100; }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+    const tY = Math.tan(fov / 2) * margin, tX = tY * Math.max(0.2, VIEW.w / Math.max(1, VIEW.h));
+    let d = minHalf / tY;
+    pts.forEach(function (p) { const x = dot3(p, right) - cx, y = dot3(p, up) - cy, z = dot3(p, fwd) - cz; d = Math.max(d, Math.abs(x) / tX - z, Math.abs(y) / tY - z); });
+    const center = add3(add3(mul3(right, cx), mul3(up, cy)), mul3(fwd, cz));
+    return { eye: sub3(center, mul3(fwd, d)), target: center, up: up, fov: fov };
+  }
+
+  function relatedArtists(ar, styleSet) {
+    const scores = new Map();
+    function add(otherId, pts, reason, color) {
+      if (otherId === ar.id) { return; }
+      let e = scores.get(otherId);
+      if (!e) { e = { ar: D.artists[otherId], pts: 0, reason: reason, color: color, best: 0 }; scores.set(otherId, e); }
+      e.pts += pts;
+      if (pts > e.best) { e.best = pts; e.reason = reason; e.color = color; }
+    }
+    const pAlbums = D.idxPerson.get(ar.name);
+    if (pAlbums) { pAlbums.forEach(function (it) { add(it.artistId, 6, 'Shared credits', '#5cb8ff'); }); }
+    const people = new Set(), labels = new Set(), genres = new Set();
+    ar.albums.forEach(function (it) {
+      it.people.forEach(function (p) { if (p !== ar.name) { people.add(p); } });
+      it.labels.forEach(function (l) { labels.add(l); });
+      genres.add(it.branch);
+    });
+    people.forEach(function (p) {
+      const l = D.idxPerson.get(p);
+      if (l) { l.slice(0, 28).forEach(function (it) { add(it.artistId, 5, 'Shared: ' + p, '#5cb8ff'); }); }
+    });
+    labels.forEach(function (lb) {
+      const l = D.idxLabel.get(lb);
+      if (l) { l.slice(0, 28).forEach(function (it) { add(it.artistId, 3, lb, '#f2b233'); }); }
+    });
+    if (styleSet) {
+      styleSet.forEach(function (it) { add(it.artistId, 2.5, it.branch, '#c48aff'); });
+    }
+    genres.forEach(function (g) {
+      const l = D.idxGenre.get(g);
+      if (l) { l.slice(0, 60).forEach(function (it) { add(it.artistId, 2, g, '#c48aff'); }); }
+    });
+    return Array.from(scores.values()).filter(function (e) { return e.pts >= 2; }).sort(function (x, y) {
+      return y.pts - x.pts || y.ar.albums.length - x.ar.albums.length || x.ar.name.localeCompare(y.ar.name);
+    }).slice(0, 10);
+  }
+
+  function artistLayout(kf, ar, styleSet) {
+    const w = kf.w;
+    const all = ar.albums.map(function (it) { return { a: it, own: true, role: 'Artist' }; });
+    const seen = new Set(ar.albums.map(function (it) { return it.id; }));
+    const pAlbums = D.idxPerson.get(ar.name);
+    if (pAlbums) {
+      pAlbums.forEach(function (it) { if (!seen.has(it.id)) { seen.add(it.id); all.push({ a: it, own: false, role: 'Featured' }); } });
+    }
+    all.sort(function (p, q) { return p.a.yEff - q.a.yEff; });
+    const years = Array.from(new Set(all.map(function (it) { return it.a.yEff; })));
+    const nRows = Math.max(1, Math.min(5, years.length));
+    const rows = []; for (let r = 0; r < nRows; r++) { rows.push({ items: [] }); }
+    all.forEach(function (it) { const yi = years.indexOf(it.a.yEff); rows[Math.min(nRows - 1, Math.floor(yi * nRows / years.length))].items.push(it); });
+    rows.forEach(function (r) {
+      r.n = median(r.items.map(function (it) { return nOfT(w, it.a.t); }));
+      r.y0 = r.items[0].a.year; r.y1 = r.items[r.items.length - 1].a.year;
+      r.label = r.y0 === 0 ? 'No year' : r.y0 === r.y1 ? String(r.y0) : r.y0 + '–' + r.y1;
+    });
+    rows.sort(function (p, q) { return p.n - q.n; });
+    const mine = ar.albums.filter(function (a) { return styleSet.includes(a); });
+    const ns = (mine.length > 0 ? mine : ar.albums).map(function (a) { return kf.rn(nOfT(w, a.t)); });
+    const fr = frameAt(kf, 0.5, median(ns));
+    const S = Math.max(14, median(D.sizes[kf.v]) * 3.1);
+    const rowGap = S * 2.55, slot = S * 1.55, mid = (rows.length - 1) / 2, midRow = Math.round(mid);
+    const out = { S: S, fr: fr, items: [], hidden: [], rows: [], edges: [], more: [], fit: [], relCards: [] };
+    const lift = kf.v === 'C' ? 0 : S * 0.58;
+    const P = function (x, y, l) { return add3(add3(add3(fr.o, mul3(fr.R, x)), mul3(fr.F, y)), mul3(fr.U, l)); };
+    let maxHalf = slot * 1.9;
+    rows.forEach(function (r, ri) {
+      r.items.sort(function (p, q) { return (q.own ? 1 : 0) - (p.own ? 1 : 0) || p.a.yEff - q.a.yEff; });
+      const keep = r.items.filter(function (it, i) { return it.own || i < 7; });
+      const drop = r.items.filter(function (it) { return keep.indexOf(it) < 0; });
+      const y = (ri - mid) * rowGap;
+      keep.forEach(function (it, i) {
+        const side = i % 2 === 0 ? 1 : -1, k2 = Math.floor(i / 2);
+        const x = (ri === midRow ? side * (k2 + 1.35) : (i === 0 ? (ri % 2 === 0 ? -0.45 : 0.45) : side * (Math.ceil(i / 2) + 0.2))) * slot;
+        const p = P(x, y, lift);
+        out.items.push({ a: it.a, own: it.own, role: it.role, p: p });
+        out.fit.push(p);
+        maxHalf = Math.max(maxHalf, Math.abs(x) + slot);
+      });
+      drop.forEach(function (it) { out.hidden.push(it.a); });
+      if (drop.length > 0) { out.more.push({ p: P(maxHalf + slot * 0.3, y, lift), text: '+' + drop.length + ' more' }); }
+      r.yy = y;
+    });
+    for (let i = 1; i < out.items.length; i++) {
+      out.edges.push({ a: out.items[i - 1].a.id, b: out.items[i].a.id });
+    }
+    rows.forEach(function (r) { out.rows.push({ labelP: P(-maxHalf - slot * 0.35, r.yy, lift * 0.4), label: r.label }); });
+    out.card = P(0, (midRow - mid) * rowGap, lift * 1.25);
+    out.fit.push(out.card);
+    const relA = relatedArtists(ar, styleSet);
+    const maxPts = relA.length > 0 ? Math.max(1, relA[0].pts) : 1;
+    const minRX = Math.max(maxHalf + S * 2.5, S * 4.8);
+    const minRY = Math.max(rows.length * rowGap * 0.48, S * 2.8);
+    const maxRX = minRX * 2.15, maxRY = minRY * 1.55;
+    const genreCenters = new Map();
+    if (styleSet) {
+      const byAr = new Map();
+      styleSet.forEach(function (it) {
+        if (it.artistId === ar.id) { return; }
+        if (!byAr.has(it.artistId)) { byAr.set(it.artistId, []); }
+        byAr.get(it.artistId).push(it);
+      });
+      byAr.forEach(function (al, aid) {
+        const uMed = median(al.map(function (a) { return a.u; }));
+        const tMed = median(al.map(function (a) { return a.t; }));
+        const wp = kf.pos(uMed, tMed, 0, 0);
+        const rel = sub3(wp, fr.o);
+        genreCenters.set(aid, [dot3(rel, fr.R), dot3(rel, fr.F)]);
+      });
+    }
+    const rawPos = [];
+    relA.forEach(function (rc, idx) {
+      const nat = genreCenters.get(rc.ar.id);
+      const str = clamp(Math.sqrt(rc.pts) / Math.sqrt(maxPts), 0.15, 1);
+      const sFrac = 1 - str;
+      const side = (nat && Math.abs(nat[0]) > 4) ? (nat[0] < 0 ? -1 : 1) : (idx % 2 === 0 ? -1 : 1);
+      const tier = Math.floor(idx / 2);
+      const tWing = relA.length > 2 ? ((tier / Math.max(1, Math.ceil(relA.length / 2) - 1)) - 0.5) * 1.65 : 0;
+      const baseAng = (side < 0 ? Math.PI : 0) + (side < 0 ? -1 : 1) * tWing;
+      let ang = baseAng;
+      if (nat && Math.hypot(nat[0], nat[1]) > 1e-2) {
+        const natSide = nat[0] < 0 ? -1 : 1;
+        const ny = clamp(nat[1] / Math.max(1, Math.hypot(nat[0], nat[1])), -0.82, 0.82);
+        ang = Math.atan2(ny * 0.75, natSide * Math.sqrt(Math.max(0.15, 1 - ny * ny * 0.55)));
+      }
+      const rx = lerp(minRX, maxRX, sFrac), ry = lerp(minRY, maxRY, sFrac);
+      rawPos.push({ rc: rc, x: Math.cos(ang) * rx, y: Math.sin(ang) * ry });
+    });
+    /* Repel horizontally/vertically across wide semicircular wings cleanly */
+    const sepX = S * 3.1, sepY = S * 2.25;
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < rawPos.length; i++) {
+        for (let j = i + 1; j < rawPos.length; j++) {
+          const dx = (rawPos[j].x - rawPos[i].x) / sepX, dy = (rawPos[j].y - rawPos[i].y) / sepY;
+          const d = Math.hypot(dx, dy);
+          if (d < 1) {
+            const nx = d > 1e-3 ? dx / d : Math.cos(i + 0.7), ny = d > 1e-3 ? dy / d : Math.sin(i + 0.7);
+            const push = (1 - d) * 0.55;
+            rawPos[i].x -= nx * push * sepX; rawPos[i].y -= ny * push * sepY;
+            rawPos[j].x += nx * push * sepX; rawPos[j].y += ny * push * sepY;
+          }
+        }
+        const eR = Math.hypot(rawPos[i].x / minRX, rawPos[i].y / minRY);
+        if (eR < 1) {
+          const sc = 1 / Math.max(1e-3, eR);
+          rawPos[i].x *= sc; rawPos[i].y *= sc;
+        }
+      }
+    }
+    rawPos.forEach(function (rpObj) {
+      const rp = P(rpObj.x, rpObj.y, lift * 1.1);
+      const ang = Math.atan2(rpObj.y, rpObj.x);
+      out.relCards.push({ ar: rpObj.rc.ar, p: rp, why: rpObj.rc.reason, color: rpObj.rc.color, side: rpObj.x < 0 ? -1 : 1, ang: ang });
+      out.fit.push(rp);
+    });
+    return out;
+  }
+
+  function kfGet(w, path, k) {
+    const key = w.v + ':' + w.near + '|' + JSON.stringify(path.slice(0, k)) + '|' + k + '|' + VIEW.w + 'x' + VIEW.h;
+    if (!KF.has(key)) { KF.set(key, buildKF(w, path.slice(0, k), k)); }
+    return KF.get(key);
+  }
+  function buildKF(w, path, k) {
+    const v = w.v, Wd = WORLDS[v], N = D.N, sz = D.sizes[v];
+    const kf = { k: k, path: path, v: v, w: w, W: Wd, P: new Float32Array(N * PN), mapped: new Uint8Array(N), items: [], branchA: new Float32Array(D.MAP.branches.length), guideA: 1, focus: [] };
+    let c = 0.5, h = 0.5, gain = 1, nc = 0.5, tg = 1;
+    kf.ru = function (u) { return baseU(v, u); };
+    if (k >= 1) {
+      const band = D.MAP.bands[path[0]];
+      let lo = baseU(v, band.x0 + 1e-6), hi = baseU(v, band.x1 - 1e-6), target = 0.46;
+      if (k >= 2) { const br = branchFor(path[0], path[1]); lo = baseU(v, br.x - band.gap / 2); hi = baseU(v, br.x + band.gap / 2); target = 0.42; }
+      c = (lo + hi) / 2; h = Math.max(0.005, (hi - lo) / 2);
+      gain = clamp(target / (2 * h), 1, k >= 2 ? 22 : 6);
+      const push = Wd.push, out = Wd.circular ? clamp((1 - 2 * h * gain - 2 * push) / Math.max(0.01, 1 - 2 * h), 0.14, 1) : 0.9;
+      const rm = makeRemap(Wd.circular, c, h, gain, push, out);
+      kf.ru = function (u) { return rm(baseU(v, u)); };
+    }
+    let focusSet = k === 0 ? D.items : k === 1 ? D.MAP.bands[path[0]].albums : D.MAP.bands[path[0]].albums.filter(function (a) { return a.branch === path[1]; });
+    if (focusSet.length === 0) { focusSet = D.items; }
+    if (k >= 2) { tg = Wd.tgain; nc = median(focusSet.map(function (a) { return nOfT(w, a.t); })); }
+    kf.rn = function (n) { return nc + (n - nc) * tg; };
+    kf.pos = function (u, t, lift, hh) { return Wd.pos(kf.ru(u), kf.rn(nOfT(w, t)), lift, hh, w); };
+    const liftOf = function (size, star) { return v === 'C' ? 0 : size * lerp(0.58, 0.25, star); };
+    function setMap(a, size, alpha, star) {
+      const o = a.id * PN; kf.mapped[a.id] = 1;
+      kf.P[o] = kf.ru(a.u); kf.P[o + 1] = kf.rn(nOfT(w, a.t)); kf.P[o + 2] = liftOf(size, star); kf.P[o + 3] = a.jh;
+      kf.P[o + 4] = size; kf.P[o + 5] = alpha; kf.P[o + 6] = star; kf.P[o + 7] = 0;
+    }
+    function setWorld(a, p, size, alpha, star, face) {
+      const o = a.id * PN; kf.mapped[a.id] = 0;
+      kf.P[o] = p[0]; kf.P[o + 1] = p[1]; kf.P[o + 2] = p[2]; kf.P[o + 3] = 0;
+      kf.P[o + 4] = size; kf.P[o + 5] = alpha; kf.P[o + 6] = star; kf.P[o + 7] = face;
+    }
+    function ring(a, rgb, px) { const o = a.id * PN; kf.P[o + 8] = rgb[0]; kf.P[o + 9] = rgb[1]; kf.P[o + 10] = rgb[2]; kf.P[o + 11] = 1; kf.P[o + 12] = px; }
+    const inFocus = new Set(focusSet);
+    D.items.forEach(function (a) {
+      const s0 = sz[a.id];
+      if (k === 0) { setMap(a, s0, 1, 1); return; }
+      if (k === 1) { if (inFocus.has(a)) { setMap(a, s0 * 1.7, 1, 0); } else { setMap(a, s0, 0.45, 1); } return; }
+      const deep = k === 2 ? 1 : k === 3 ? 0.45 : 0.06;
+      if (inFocus.has(a)) { setMap(a, s0 * 3, k === 2 ? 1 : 0.5 * deep, 0); return; }
+      if (a.group === path[0]) { setMap(a, s0 * 1.2, 0.4 * deep, 0); return; }
+      setMap(a, s0, (a.genres.includes(path[1]) ? 0.85 : 0.3) * deep, 1);
+    });
+    D.MAP.branches.forEach(function (b, i) {
+      let al = 0.55;
+      if (k === 1) { al = b.genre === path[0] ? 0.95 : 0.14; }
+      else if (k === 2) { al = b.genre === path[0] ? (b.name === path[1] ? 1 : 0.3) : 0.08; }
+      else if (k === 3) { al = b.genre === path[0] && b.name === path[1] ? 0.16 : 0.012; }
+      else if (k === 4) { al = b.genre === path[0] && b.name === path[1] ? 0.05 : 0.015; }
+      kf.branchA[i] = al;
+    });
+    kf.guideA = k >= 3 ? 0.2 : 1;
+    const T = kf.items;
+    const nMin = Math.min.apply(null, focusSet.map(function (a) { return nOfT(w, a.t); }));
+    const titleT = nOfT(w, nMin - 0.05);
+    if (k <= 2) {
+      const uEdge = k === 0 ? 1.005 : null;
+      D.MAP.eras.forEach(function (er) { T.push({ type: 'year', m: [uEdge, er.t, 0], text: er.label, key: 'er:' + er.y }); });
+    }
+    if (k === 0) {
+      D.MAP.groups.forEach(function (b) { T.push({ type: 'text', m: [b.cx / D.MAP.W, D.MAP.yearT(nearYear(w)), 0], text: b.g, font: '500 15px', color: genreCss(b.g, 74), go: [b.g], cull: true, pr: 2, count: b.albums.length, alt: 18, key: 'g:' + b.g }); });
+    } else if (k === 1) {
+      const g = path[0];
+      T.push({ type: 'text', m: [D.MAP.bands[g].c, titleT, 0], text: g, display: true, px: 40, color: genreCss(g, 74), pr: 0, dy: 18, key: 'title:' + g });
+      D.MAP.bands[g].styles.forEach(function (st) {
+        const br = branchFor(g, st);
+        T.push({ type: 'text', m: [br.start[0], br.start[1], 0], text: st + '  ' + br.n, px: 12.5, color: '#e4d2ff', go: [g, st], cull: true, pr: 3, count: br.n, dy: -14, key: 'st:' + g + ':' + st });
+      });
+      const nearShared = [];
+      D.MAP.groups.forEach(function (b) {
+        if (b.g === g) { return; }
+        const n = sharedArtists(g, b.g);
+        T.push({ type: 'text', m: [b.cx / D.MAP.W, D.MAP.yearT(nearYear(w)), 0], text: b.g, px: 13, color: genreCss(b.g, 70), go: [b.g], cull: true, pr: 4, count: b.albums.length, alpha: 0.85, alt: 16, key: 'g:' + b.g });
+        if (n > 0) { nearShared.push({ b: b, n: n }); }
+      });
+      nearShared.sort(function (x, y) { return y.n - x.n; }).slice(0, 4).forEach(function (sh) {
+        T.push({ type: 'link', m0: [D.MAP.bands[g].c, 0.45, 0], m1: [sh.b.cx / D.MAP.W, 0.45, 0], text: sh.n + ' shared artists', color: genreCss(sh.b.g, 70) });
+      });
+    } else if (k === 2) {
+      const g = path[0], st = path[1], br = branchFor(g, st);
+      T.push({ type: 'text', m: [br.x, titleT, 0], text: st, display: true, px: 36, color: '#e9d8ff', pr: 0, dy: 18, key: 'title:' + g + ':' + st });
+      const byArtist = new Map();
+      focusSet.forEach(function (a) { if (!byArtist.has(a.artistId)) { byArtist.set(a.artistId, []); } byArtist.get(a.artistId).push(a); });
+      byArtist.forEach(function (list, arId) {
+        list.sort(function (p, q) { return p.yEff - q.yEff; });
+        T.push({ type: 'text', album: list[0].id, text: D.artists[arId].name, px: 12, color: '#ffffff', go: [g, st, arId], cull: true, pr: 3, count: list.length, side: true, key: 'ar:' + arId });
+        for (let i = 1; i < list.length; i++) { T.push({ type: 'trail', a: list[i - 1].id, b: list[i].id }); }
+      });
+    }
+    const fov = (v === 'A' ? 68 : 58) * Math.PI / 180;
+    if (k <= 2) {
+      const ns = focusSet.map(function (a) { return kf.rn(nOfT(w, a.t)); });
+      const fr = frameAt(kf, 0.5, k === 0 ? 0.5 : median(ns));
+      const pts = focusSet.map(function (a) { const o = a.id * PN; return Wd.pos(kf.P[o], kf.P[o + 1], kf.P[o + 2], kf.P[o + 3], w); });
+      const nearT = D.MAP.yearT(nearYear(w));
+      if (k === 0) { D.MAP.groups.forEach(function (b) { pts.push(kf.pos(b.cx / D.MAP.W, nearT, 0, 0)); }); }
+      else { pts.push(kf.pos(k === 1 ? D.MAP.bands[path[0]].c : branchFor(path[0], path[1]).x, titleT, 0, 0)); }
+      kf.cam = fitCam(pts, camDir(fr, Wd.pitch[k]), fov, k === 0 ? 0.92 : 0.82, k === 0 ? 200 : 60);
+      kf.focus = focusSet.map(function (a) { return a.id; });
+      return kf;
+    }
+    const ar = D.artists[path[2]];
+    const L = artistLayout(kf, ar, focusSet);
+    L.items.forEach(function (it) { setWorld(it.a, it.p, L.S, 1, 0, 0); ring(it.a, it.own ? [0.91, 0.73, 0.25] : [0.75, 0.55, 0.2], it.own ? 3 : 2); });
+    L.hidden.forEach(function (a) { kf.P[a.id * PN + 5] = 0; });
+    if (k === 3) {
+      T.push({ type: 'card', p: L.card, fr: L.fr, size: L.S * 1.75, ar: ar, main: true });
+      L.relCards.forEach(function (rc, idx) {
+        T.push({ type: 'arlink', p0: L.card, p1: rc.p, fr: L.fr, rMain: L.S * 0.95, rSub: L.S * 0.68, color: '#b57cff', side: rc.side, ang: rc.ang, tier: Math.floor(idx / 2) });
+        T.push({ type: 'card', p: rc.p, fr: L.fr, size: L.S * 1.25, ar: rc.ar, main: false, sub: rc.why, go: artistPath(rc.ar) });
+      });
+      L.edges.forEach(function (ed, idx) { T.push({ type: 'trail', a: ed.a, b: ed.b, curve: (idx % 2 === 0 ? 1 : -1) * 0.22, color: '#e8ba40' }); });
+      L.items.forEach(function (it) { T.push({ type: 'text', album: it.a.id, text: it.own ? it.a.title : it.role + ' for ' + it.a.artistName, px: 11.5, color: it.own ? '#f3e6c0' : '#d9b15a', below: true, cull: true, pr: it.own ? 2 : 3, max: 160, go: albumPath(it.a), key: 'al:' + it.a.id }); });
+      L.rows.forEach(function (r) { T.push({ type: 'text', p: r.labelP, text: r.label, px: 13, color: '#78c4d6', italic: true, pr: 2, align: 'right' }); });
+      L.more.forEach(function (m) { T.push({ type: 'text', p: m.p, text: m.text, px: 11.5, color: '#d9b15a', pr: 5 }); });
+      kf.cam = fitCam(L.fit, camDir(L.fr, Wd.pitch[3]), fov, 0.84, L.S * 2.2);
+      kf.focus = L.items.map(function (it) { return it.a.id; });
+      kf.layoutIds = new Set(kf.focus);
+      return kf;
+    }
+    const b = D.items[path[3]];
+    const slot = L.items.find(function (it) { return it.a === b; }) || L.items[0];
+    L.items.forEach(function (it) { kf.P[it.a.id * PN + 5] = 0; });
+    const dir = camDir(L.fr, Wd.pitch[4]), dist = L.S * 8, eye = sub3(slot.p, mul3(dir.fwd, dist)), fov4 = 48 * Math.PI / 180;
+    const right = norm3(cross3(dir.fwd, dir.up)), up = cross3(right, dir.fwd);
+    kf.cam = { eye: eye, target: slot.p, up: up, fov: fov4 };
+    const aspect = Math.max(0.4, VIEW.w / Math.max(1, VIEW.h)), tY = Math.tan(fov4 / 2), tX = tY * aspect;
+    const at = function (xN, yN, Dd) { return add3(add3(add3(eye, mul3(dir.fwd, Dd)), mul3(right, xN * Dd * tX)), mul3(up, yN * Dd * tY)); };
+    const Dd = dist * 0.6, frac = Math.min(0.32, 0.23 * aspect + 0.05), halfW = frac / aspect, covLeft = -0.48;
+    const big = at(covLeft + halfW, 0.46 - frac * 0.36, Dd);
+    setWorld(b, big, 2 * Dd * tY * frac, 1, 0, 1);
+    kf.big = { id: b.id, b: b };
+    const rel = relatedTo(b);
+    const rows = REL_KINDS.filter(function (kd) { return rel[kd[0]].length > 0; });
+    const nRelRows = Math.max(1, rows.length);
+    const rowY = rows.map(function (_kd, ri) { return nRelRows === 1 ? -0.45 : lerp(-0.18, -0.78, ri / (nRelRows - 1)); });
+    const rowD = [1.02, 1.18, 1.36, 1.56];
+    const sRel = 2 * Dd * tY * 0.088;
+    const lblPx = Math.round(clamp(VIEW.h * 0.017, 12, 18));
+    kf.rel = [];
+    kf.relKinds = rows.map(function (kd) { return { kind: kd[0], color: kd[2], n: rel[kd[0]].length }; });
+    rows.forEach(function (kd, r) {
+      const list = rel[kd[0]], Dr = Dd * rowD[r], half = Dr * tX * 0.8;
+      const step = Math.min(sRel * 1.9, 2 * half / Math.max(1, list.length));
+      const x0 = 0.14 * Dr * tX - step * (list.length - 1) / 2;
+      list.forEach(function (it, i) {
+        const p = add3(add3(add3(eye, mul3(dir.fwd, Dr)), mul3(right, x0 + i * step)), mul3(up, rowY[r] * Dr * tY));
+        setWorld(it.b, p, sRel, 1, 0, 1);
+        const col = kd[2];
+        kf.rel.push({ id: it.b.id, kind: kd[0], color: col, row: r, nRows: nRelRows, idxInKind: i, countInKind: list.length });
+        T.push({ type: 'text', album: it.b.id, text: reasonText(kd[0], it), px: Math.round(clamp(VIEW.h * 0.014, 10.5, 14)), color: col, below: true, go: albumPath(it.b), cull: false, pr: 2, max: 110, key: 'rel:' + kd[0] + ':' + it.b.id });
+      });
+      T.push({ type: 'text', p: add3(add3(add3(eye, mul3(dir.fwd, Dr)), mul3(right, -0.94 * Dr * tX)), mul3(up, rowY[r] * Dr * tY)), text: '+ ' + kd[1] + ' (' + rel[kd[0] + 'All'] + ')', px: lblPx, color: kd[2], align: 'left', pr: 1 });
+    });
+    kf.focus = [b.id].concat(kf.rel.map(function (r) { return r.id; }));
+    return kf;
+  }
+
+  function genreTurn(g) { const b = D.MAP.bands[g]; const d = 0.5 - (b ? b.c : 0.5); return 2 * Math.PI * (d - Math.round(d)); }
+  const TURN_HOLD = 0.06;
+  function goTo(newPath) {
+    const cur = { path: view.path.slice(), L: view.L };
+    let c = 0; while (c < newPath.length && c < cur.path.length && cur.path[c] === newPath[c]) { c++; }
+    let up, junction;
+    if (c >= Math.ceil(cur.L - 1e-6)) { junction = cur.L; up = 0; } else { junction = c; up = cur.L - c; }
+    const total = up + Math.abs(newPath.length - junction);
+    if (total < 1e-3) { view.path = newPath.slice(); view.L = newPath.length; view.targetL = view.L; view.route = null; kick(); return; }
+    view.route = { oldPath: cur.path, newPath: newPath.slice(), from: cur.L, j: junction, up: up, total: total, t0: performance.now(), dur: clamp(total * 340, 480, 1450), drag0: { yaw: view.drag.yaw, pitch: view.drag.pitch }, pan0: { x: view.pan.x, y: view.pan.y } };
+    kick();
+  }
+  function stepRoute(now) {
+    const r = view.route, t = clamp((now - r.t0) / r.dur, 0, 1), e = easeInOut(t), s = e * r.total;
+    if (s < r.up) { view.path = r.oldPath; view.L = r.from - s; }
+    else { view.path = r.newPath; view.L = r.j + (s - r.up) * (r.newPath.length >= r.j ? 1 : -1); }
+    view.drag.yaw = r.drag0.yaw * (1 - e); view.drag.pitch = r.drag0.pitch * (1 - e);
+    view.pan.x = r.pan0.x * (1 - e); view.pan.y = r.pan0.y * (1 - e);
+    if (t >= 1) { view.path = r.newPath; view.L = r.newPath.length; view.targetL = view.L; view.route = null; }
+  }
+  function blendUp(ca, cb, f, fwd) {
+    const pa = sub3(ca.up, mul3(fwd, dot3(ca.up, fwd))), pb = sub3(cb.up, mul3(fwd, dot3(cb.up, fwd)));
+    const a = norm3(pa), b = norm3(pb);
+    return rotAround(a, fwd, Math.atan2(dot3(cross3(a, b), fwd), dot3(a, b)) * f);
+  }
+  function toCam(cam, p) { const d = sub3(p, cam.eye); return [dot3(d, cam.right), dot3(d, cam.up), dot3(d, cam.fwd)]; }
+  function project(cam, p) {
+    const c = toCam(cam, p); if (c[2] < 1) { return null; }
+    const fpx = VIEW.h / 2 * cam.f;
+    return [VIEW.w / 2 + c[0] / c[2] * fpx, VIEW.h / 2 - c[1] / c[2] * fpx, c[2], fpx / c[2]];
+  }
+  function evalScene(w, optPath, optL, optPan) {
+    const path = optPath || view.path, L = clamp(optL !== undefined ? optL : view.L, 0, path.length), pan = optPan || view.pan;
+    let k0 = Math.min(path.length, Math.floor(L + 1e-6)), k1 = Math.min(path.length, k0 + 1);
+    let f = k1 === k0 ? 0 : clamp(L - k0, 0, 1);
+    if (k1 === k0 && k0 > 0) { k0 -= 1; f = 1; }
+    const A = kfGet(w, path, k0), B = kfGet(w, path, k1), Wd = WORLDS[w.v], N = D.N;
+    const out = { w: w, A: A, B: B, f: f, pos: new Float32Array(N * 3), P: new Float32Array(N * PN) };
+    for (let i = 0; i < N; i++) {
+      const o = i * PN;
+      let p;
+      if (A.mapped[i] && B.mapped[i]) {
+        let ua = A.P[o], ub = B.P[o]; if (Wd.circular) { ub = wrapNear(ub, ua); }
+        p = Wd.pos(lerp(ua, ub, f), lerp(A.P[o + 1], B.P[o + 1], f), lerp(A.P[o + 2], B.P[o + 2], f), lerp(A.P[o + 3], B.P[o + 3], f), w);
+      } else {
+        const pa = A.mapped[i] ? Wd.pos(A.P[o], A.P[o + 1], A.P[o + 2], A.P[o + 3], w) : [A.P[o], A.P[o + 1], A.P[o + 2]];
+        const pb = B.mapped[i] ? Wd.pos(B.P[o], B.P[o + 1], B.P[o + 2], B.P[o + 3], w) : [B.P[o], B.P[o + 1], B.P[o + 2]];
+        p = lerp3(pa, pb, f);
+      }
+      out.pos[i * 3] = p[0]; out.pos[i * 3 + 1] = p[1]; out.pos[i * 3 + 2] = p[2];
+      for (let j = 4; j < PN; j++) { out.P[o + j] = lerp(A.P[o + j], B.P[o + j], f); }
+      if (A.P[o + 11] === 0 && B.P[o + 11] > 0) { out.P[o + 8] = B.P[o + 8]; out.P[o + 9] = B.P[o + 9]; out.P[o + 10] = B.P[o + 10]; }
+      if (B.P[o + 11] === 0 && A.P[o + 11] > 0) { out.P[o + 8] = A.P[o + 8]; out.P[o + 9] = A.P[o + 9]; out.P[o + 10] = A.P[o + 10]; }
+    }
+    out.mapPos = function (u, t, lift) {
+      let ua = A.ru(u), ub = B.ru(u); if (Wd.circular) { ub = wrapNear(ub, ua); }
+      return Wd.pos(lerp(ua, ub, f), lerp(A.rn(nOfT(w, t)), B.rn(nOfT(w, t)), f), lift, 0, w);
+    };
+    const ca = A.cam, cb = B.cam;
+    let eye = lerp3(ca.eye, cb.eye, f), target = lerp3(ca.target, cb.target, f);
+    let fwd = norm3(sub3(target, eye)), up = blendUp(ca, cb, f, fwd);
+    const fov = lerp(ca.fov, cb.fov, f);
+    if (w.v === 'C') {
+      const wgt = clamp((1 - L) / (1 - TURN_HOLD), 0, 1), ang = (view.spin - 2 * Math.PI * view.turns) * wgt, Y = [0, 1, 0];
+      eye = rotAround(eye, Y, ang); target = rotAround(target, Y, ang); up = rotAround(up, Y, ang);
+    }
+    if (view.drag.yaw !== 0 || view.drag.pitch !== 0) {
+      const right0 = norm3(cross3(norm3(sub3(target, eye)), up));
+      let rel = sub3(eye, target);
+      rel = rotAround(rel, up, -view.drag.yaw);
+      rel = rotAround(rel, right0, -view.drag.pitch);
+      up = rotAround(rotAround(up, up, -view.drag.yaw), right0, -view.drag.pitch);
+      eye = add3(target, rel);
+    }
+    fwd = norm3(sub3(target, eye));
+    const right = norm3(cross3(fwd, up));
+    up = cross3(right, fwd);
+    if (pan.x !== 0 || pan.y !== 0) {
+      const flatW = clamp((L - 3.2) / 0.5, 0, 1);
+      if (flatW < 1 && w.v === 'B') {
+        const ang = pan.x * 0.0018 * (1 - flatW), Z = [0, 0, 1];
+        eye = rotAround(eye, Z, ang); target = rotAround(target, Z, ang); up = rotAround(up, Z, ang);
+        const dz = pan.y * (1 - flatW);
+        eye = add3(eye, [0, 0, -dz]); target = add3(target, [0, 0, -dz]);
+      } else if (flatW < 1 && w.v === 'C') {
+        const ang = pan.x * 0.0020 * (1 - flatW), Y = [0, 1, 0];
+        eye = rotAround(eye, Y, ang); target = rotAround(target, Y, ang); up = rotAround(up, Y, ang);
+        fwd = norm3(sub3(target, eye));
+        const fwdXZ = norm3([fwd[0], 0, fwd[2]]);
+        const psC = mul3(fwdXZ, pan.y * (1 - flatW));
+        eye = add3(eye, psC); target = add3(target, psC);
+      } else if (flatW < 1 && w.v === 'A') {
+        const rightXZ = norm3([right[0], 0, right[2]]), fwdXZ = norm3([fwd[0], 0, fwd[2]]);
+        const psA = add3(mul3(rightXZ, pan.x * (1 - flatW)), mul3(fwdXZ, pan.y * (1 - flatW)));
+        eye = add3(eye, psA); target = add3(target, psA);
+      }
+      if (flatW > 0) {
+        const psF = add3(mul3(right, pan.x * flatW), mul3(up, pan.y * flatW));
+        eye = add3(eye, psF); target = add3(target, psF);
+      }
+      fwd = norm3(sub3(target, eye));
+      const right2 = norm3(cross3(fwd, up));
+      up = cross3(right2, fwd);
+      out.cam = { eye: eye, fwd: fwd, right: right2, up: up, fov: fov, f: 1 / Math.tan(fov / 2), dist: len3(sub3(target, eye)) };
+      return out;
+    }
+    out.cam = { eye: eye, fwd: fwd, right: right, up: up, fov: fov, f: 1 / Math.tan(fov / 2), dist: len3(sub3(target, eye)) };
+    return out;
+  }
+
+  function quads(sc) {
+    const cam = sc.cam, N = D.N, out = new Float32Array(N * 16), depth = new Float32Array(N);
+    const aspect = Math.max(0.2, VIEW.w / Math.max(1, VIEW.h)), near = 1, far = 30000;
+    const A2 = (far + near) / (far - near), B2 = -2 * far * near / (far - near);
+    const worldUp = [0, 1, 0], uprightA = sc.w.v === 'A';
+    let hR = cam.right, hU = cam.up;
+    if (uprightA) { hR = norm3([cam.right[0], 0, cam.right[2]]); hU = worldUp; }
+    for (let i = 0; i < N; i++) {
+      const o = i * PN, size = sc.P[o + 4], star = sc.P[o + 6], face = sc.P[o + 7];
+      const half = size / 2 * lerp(1, 2.2, star);
+      let R = uprightA ? norm3(lerp3(hR, cam.right, face)) : cam.right;
+      if (uprightA && star < 0.5 && face < 0.9) {
+        R = rotAround(R, worldUp, (D.items[i].u - 0.5) * -0.48 * (1 - face));
+      }
+      const U = uprightA ? norm3(lerp3(hU, cam.up, face)) : cam.up;
+      const c = [sc.pos[i * 3], sc.pos[i * 3 + 1], sc.pos[i * 3 + 2]];
+      depth[i] = toCam(cam, c)[2];
+      for (let k = 0; k < 4; k++) {
+        const p = add3(add3(c, mul3(R, CORNERS[k][0] * half)), mul3(U, CORNERS[k][1] * half));
+        const v = toCam(cam, p);
+        out[i * 16 + k * 4] = v[0] * cam.f / aspect; out[i * 16 + k * 4 + 1] = v[1] * cam.f; out[i * 16 + k * 4 + 2] = v[2] * A2 + B2; out[i * 16 + k * 4 + 3] = v[2];
+      }
+    }
+    return { clip: out, depth: depth };
+  }
+
+  function drawGL(sc, q, qOld, mt) {
+    if (GLR === null) { return; }
+    const g = GLR.gl, DD = GLR.data, FL = GLR.FL, N = D.N;
+    const order = [];
+    for (let i = 0; i < N; i++) { if (sc.P[i * PN + 5] > 0.005 || qOld !== null) { order.push(i); } }
+    order.sort(function (p, r) { return q.depth[r] - q.depth[p]; });
+    const hoverSet = view.hoverRel;
+    order.forEach(function (i, slot) {
+      const it = D.items[i], o = i * PN;
+      const u0 = (it.col * GLR.TILE + 1) / GLR.AW, v0 = (it.row * GLR.TILE + 1) / GLR.AH;
+      const u1 = ((it.col + 1) * GLR.TILE - 1) / GLR.AW, v1 = ((it.row + 1) * GLR.TILE - 1) / GLR.AH;
+      const uvs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+      const hue = D.genreHue[it.genre] || 260;
+      const rgb = hslToRgbArr(hue, 0.75, 0.74 + (it.id % 5) * 0.03).map(function (x) { return x / 255; });
+      let ring = [sc.P[o + 8], sc.P[o + 9], sc.P[o + 10], sc.P[o + 11]], ringPx = sc.P[o + 12];
+      if (it.a.id === state.selected) { ring = [0.61, 0.77, 0.17, 1]; ringPx = 2.5; }
+      if (hoverSet !== null && hoverSet.has(i)) { const hr = hoverSet.get(i); ring = [hr[0], hr[1], hr[2], 1]; ringPx = 2.5; }
+      if (view.hover === i) { ring = [1, 1, 1, 1]; ringPx = 2.5; }
+      const scr = HIT.r[i] * 2, ringW = scr > 0 ? clamp(2 * ringPx / scr, 0, 0.5) : 0;
+      const alpha = sc.P[o + 5] * (it.a.owned ? 1 : 0.45);
+      for (let k = 0; k < 4; k++) {
+        const b = (slot * 4 + k) * FL;
+        for (let c = 0; c < 4; c++) { DD[b + c] = qOld === null ? q.clip[i * 16 + k * 4 + c] : lerp(qOld.clip[i * 16 + k * 4 + c], q.clip[i * 16 + k * 4 + c], mt); }
+        DD[b + 4] = uvs[k][0]; DD[b + 5] = uvs[k][1]; DD[b + 6] = CORNERS[k][0]; DD[b + 7] = CORNERS[k][1];
+        DD[b + 8] = rgb[0]; DD[b + 9] = rgb[1]; DD[b + 10] = rgb[2];
+        DD[b + 11] = sc.P[o + 6]; DD[b + 12] = alpha; DD[b + 13] = ring[3] > 0 ? ringW : 0; DD[b + 14] = 0;
+        DD[b + 15] = ring[0]; DD[b + 16] = ring[1]; DD[b + 17] = ring[2]; DD[b + 18] = ring[3];
+      }
+    });
+    g.viewport(0, 0, cvGl.width, cvGl.height);
+    g.clearColor(0, 0, 0, 0);
+    g.clear(g.COLOR_BUFFER_BIT);
+    g.bindBuffer(g.ARRAY_BUFFER, GLR.vbuf);
+    g.bufferSubData(g.ARRAY_BUFFER, 0, DD.subarray(0, order.length * 4 * FL));
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, GLR.ibuf);
+    g.bindTexture(g.TEXTURE_2D, GLR.tex);
+    g.drawElements(g.TRIANGLES, order.length * 6, g.UNSIGNED_SHORT, 0);
+  }
+
+  function strokePoly(x, cam, pts, widthW, color, alpha, minW, flatW) {
+    x.strokeStyle = color;
+    const proj = pts.map(function (pt) { return project(cam, pt); });
+    let run = [];
+    function flush() {
+      if (run.length < 2) { run = []; return; }
+      let ws = 0;
+      for (let i = 0; i < run.length; i++) { ws += run[i][3]; }
+      const w = Math.max(minW, Math.round(widthW * (ws / run.length) / 0.75) * 0.75);
+      x.lineWidth = w; x.globalAlpha = alpha;
+      x.beginPath();
+      x.moveTo(run[0][0], run[0][1]);
+      if (run.length === 2) {
+        x.lineTo(run[1][0], run[1][1]);
+      } else {
+        for (let i = 1; i < run.length - 1; i++) {
+          const mx = (run[i][0] + run[i + 1][0]) * 0.5, my = (run[i][1] + run[i + 1][1]) * 0.5;
+          x.quadraticCurveTo(run[i][0], run[i][1], mx, my);
+        }
+        const last = run[run.length - 1];
+        x.lineTo(last[0], last[1]);
+      }
+      x.stroke();
+      run = [];
+    }
+    for (let pi = 0; pi < proj.length; pi++) {
+      if (proj[pi] === null) { flush(); continue; }
+      run.push(proj[pi]);
+    }
+    flush();
+  }
+
+  function drawBack(sc, alpha) {
+    const x = BG, cam = sc.cam, w = sc.w;
+    SKY_GROUPS.forEach(function (grp) {
+      x.globalAlpha = grp.a * alpha; x.fillStyle = grp.c; x.beginPath();
+      grp.stars.forEach(function (s) {
+        const p = project(cam, add3(cam.eye, s.p));
+        if (p !== null && p[0] >= 0 && p[1] >= 0 && p[0] <= VIEW.w && p[1] <= VIEW.h) { x.rect(p[0], p[1], s.s, s.s); }
+      });
+      x.fill();
+    });
+    const farT = function (n) { return w.near === 'old' ? n : 1 - n; };
+    const gp = w.v === 'A' ? sc.mapPos(0.5, farT(1.5), 160) : w.v === 'B' ? sc.mapPos(0.5, farT(1.6), 270) : [0, 0, 0];
+    const gw = w.v === 'A' ? 1500 : w.v === 'B' ? 1400 : 620;
+    const gs = project(cam, gp);
+    if (gs !== null) { const ww = gw * gs[3]; x.globalAlpha = (w.v === 'C' ? 0.9 : 0.8) * alpha; x.drawImage(GALAXY_SPRITE, gs[0] - ww / 2, gs[1] - ww * GALAXY_SPRITE.height / GALAXY_SPRITE.width / 2, ww, ww * GALAXY_SPRITE.height / GALAXY_SPRITE.width); }
+    const ga = lerp(sc.A.guideA, sc.B.guideA, sc.f);
+    x.lineCap = 'round';
+    D.MAP.eras.forEach(function (er) {
+      const pts = [], t = er.t;
+      for (let i = 0; i <= 128; i++) { pts.push(sc.mapPos(i / 128, t, 0)); }
+      strokePoly(x, cam, pts, 1.1, '#60b2c8', 0.45 * ga * alpha, 0.6, 0.8);
+    });
+    x.globalCompositeOperation = 'lighter';
+    D.MAP.branches.forEach(function (b, i) {
+      const a = lerp(sc.A.branchA[i], sc.B.branchA[i], sc.f) * alpha;
+      if (a < 0.02) { return; }
+      const pts = b.pts.map(function (p) { return sc.mapPos(p[0], p[1], 0); });
+      const ww = b.w * 1000 * WORLDS[w.v].squeeze;
+      strokePoly(x, cam, pts, ww * 2.6, '#8a4fc8', a * 0.22, 1, Math.max(1, ww * 1.6));
+      strokePoly(x, cam, pts, ww, '#b678ec', a * 0.55, 0.7, Math.max(0.7, ww * 0.6));
+      b.twigs.forEach(function (tw) { strokePoly(x, cam, tw.map(function (p) { return sc.mapPos(p[0], p[1], 0); }), ww * 0.5, '#b678ec', a * 0.45, 0.6, Math.max(0.6, ww * 0.3)); });
+    });
+    x.globalCompositeOperation = 'source-over';
+    /* Draw trails and artist-to-artist links before WebGL so album covers hide lines passing behind them */
+    [[sc.A, 1 - sc.f], [sc.B, sc.f]].forEach(function (pair, pi) {
+      if (pi === 1 && sc.A === sc.B) { return; }
+      const wgt = pair[1]; if (wgt < 0.01) { return; }
+      pair[0].items.forEach(function (it) {
+        const iw = wgt * (it.fade !== undefined ? it.fade : 1);
+        if (iw < 0.01) { return; }
+        if (it.type === 'trail') {
+          if (HIT.z[it.a] < 1 || HIT.z[it.b] < 1) { return; }
+          const x0 = HIT.x[it.a], y0 = HIT.y[it.a], x1 = HIT.x[it.b], y1 = HIT.y[it.b];
+          const mx = (x0 + x1) / 2 + (y1 - y0) * (it.curve || 0.16), my = (y0 + y1) / 2 - (x1 - x0) * (it.curve || 0.16);
+          x.globalAlpha = iw * alpha * 0.65; x.strokeStyle = it.color || '#ffffff'; x.lineWidth = 1.5;
+          x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(mx, my, x1, y1); x.stroke();
+        } else if (it.type === 'arlink') {
+          const fr = it.fr || { R: [1, 0, 0], F: [0, 0, -1] };
+          const dir = norm3(sub3(it.p1, it.p0));
+          const ang0 = it.ang !== undefined ? it.ang : (it.side < 0 ? Math.PI - (it.tier - 1) * 0.55 : (it.tier - 1) * 0.55);
+          const p0Rim = add3(it.p0, add3(mul3(fr.R, Math.cos(ang0) * (it.rMain || 18)), mul3(fr.F, Math.sin(ang0) * (it.rMain || 18))));
+          const p0Out = add3(it.p0, add3(mul3(fr.R, Math.cos(ang0) * ((it.rMain || 18) + 28)), mul3(fr.F, Math.sin(ang0) * ((it.rMain || 18) + 28))));
+          const p1Rim = sub3(it.p1, mul3(dir, (it.rSub || 14) * 0.85));
+          const a0 = project(cam, p0Rim), ac = project(cam, p0Out), a1 = project(cam, p1Rim);
+          if (a0 === null || ac === null || a1 === null) { return; }
+          x.globalAlpha = iw * alpha * 0.68; x.strokeStyle = it.color; x.lineWidth = 1.65;
+          x.beginPath(); x.moveTo(a0[0], a0[1]);
+          x.bezierCurveTo(ac[0], ac[1], (ac[0] + a1[0]) * 0.5, a1[1] - (a1[1] - ac[1]) * 0.15, a1[0], a1[1]);
+          x.stroke();
+        }
+      });
+    });
+    if (sc.B.big !== undefined) {
+      const i = sc.B.big.id;
+      if (HIT.a[i] > 0.05 && HIT.z[i] >= 1) {
+        const r = HIT.r[i] * 2.4, gr = x.createRadialGradient(HIT.x[i], HIT.y[i], r * 0.2, HIT.x[i], HIT.y[i], r);
+        gr.addColorStop(0, 'rgba(240,196,70,.55)'); gr.addColorStop(1, 'rgba(240,196,70,0)');
+        x.globalAlpha = sc.f * alpha; x.fillStyle = gr; x.fillRect(HIT.x[i] - r, HIT.y[i] - r, 2 * r, 2 * r);
+      }
+    }
+    x.globalAlpha = 1;
+  }
+
+  function roundRect(x, x0, y0, w, h, r) { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); }
+  function bigCoverImg(a) {
+    if (a.image === null) { return null; }
+    if (!bigImgs.has(a.id)) {
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = function () { kick(); };
+      img.src = imageSrc(a.image);
+      bigImgs.set(a.id, img);
+    }
+    const img = bigImgs.get(a.id);
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  let labelFading = false;
+  function drawFront(sc, alpha, interactive) {
+    const x = FG, cam = sc.cam, placed = [];
+    if (interactive) { labelFading = false; }
+    function textAt(it, wgt) {
+      let s;
+      if (it.album !== undefined) { if (HIT.z[it.album] < 1 || HIT.a[it.album] < 0.1) { return; } s = [HIT.x[it.album], HIT.y[it.album], 0, HIT.r[it.album]]; if (it.below) { s[1] += HIT.r[it.album] + 9; } else if (it.side) { s[0] += HIT.r[it.album] + 5; } }
+      else if (it.p !== undefined) { s = project(cam, it.p); }
+      else { const m = it.m; s = project(cam, sc.mapPos(m[0] === null ? 1.005 : m[0], m[1], m[2])); }
+      if (s === null) { return; }
+      const px = it.px;
+      let a = wgt * alpha * (it.alpha === undefined ? 1 : it.alpha);
+      if (a < 0.03) { return; }
+      x.font = (it.italic ? 'italic ' : '') + (it.display ? '500 ' + px + 'px "Grenze Gotisch", Georgia, serif' : (it.font === undefined ? '400 ' + px + 'px' : it.font) + ' Ubuntu, sans-serif');
+      let text = it.text;
+      if (it.max !== undefined) { while (x.measureText(text).width > it.max && text.length > 4) { text = text.slice(0, text.length - 2); } if (text !== it.text) { text += '…'; } }
+      const tw = x.measureText(text).width, align = it.side ? 'left' : (it.align === undefined ? 'center' : it.align);
+      let y = s[1] + (it.dy === undefined ? 0 : it.dy);
+      const x0 = align === 'center' ? s[0] - tw / 2 : align === 'left' ? s[0] : s[0] - tw;
+      let box = [x0 - 3, y - px * 0.8, x0 + tw + 3, y + px * 0.35];
+      const clash = function (bx) { return placed.some(function (b) { return b[0] < bx[2] && bx[0] < b[2] && b[1] < bx[3] && bx[1] < b[3]; }); };
+      if (it.cull && it.alt !== undefined && clash(box)) { y += it.alt; box = [box[0], box[1] + it.alt, box[2], box[3] + it.alt]; }
+      if (box[2] < 0 || box[0] > VIEW.w || box[3] < 0 || box[1] > VIEW.h) { return; }
+      let vis = 1;
+      if (it.cull) {
+        const lkey = it.key || (it.type + ':' + it.text + ':' + (it.album !== undefined ? it.album : ''));
+        const prevVis = labelAlpha.get(lkey);
+        const pad = prevVis !== undefined && prevVis > 0.3 ? 4 : 0;
+        const cbox = [box[0] + pad, box[1] + pad, box[2] - pad, box[3] - pad];
+        const blocked = clash(cbox);
+        const targetVis = blocked ? 0 : 1;
+        if (interactive) {
+          vis = prevVis === undefined ? targetVis : prevVis + (targetVis - prevVis) * (1 - Math.exp(-frameDt * (blocked ? 10 : 14)));
+          if (Math.abs(vis - targetVis) < 0.02) { vis = targetVis; } else { labelFading = true; }
+          labelAlpha.set(lkey, vis);
+        } else {
+          vis = prevVis === undefined ? targetVis : prevVis;
+        }
+        if (vis < 0.04) { return; }
+        if (!blocked) { placed.push(box); }
+      } else {
+        placed.push(box);
+      }
+      a *= vis;
+      x.globalAlpha = a; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+      x.lineWidth = 3; x.strokeStyle = 'rgba(12,8,24,.8)'; x.strokeText(text, x0, y);
+      x.fillStyle = it.color; x.fillText(text, x0, y);
+      if (interactive && it.go !== undefined && a > 0.25) { hits.push({ box: box, go: it.go }); }
+    }
+    function card(it, wgt) {
+      const s = project(cam, it.p); if (s === null) { return; }
+      const a = wgt * alpha * (it.fade !== undefined ? it.fade : 1); if (a < 0.03) { return; }
+      const size = Math.max(54, it.size * s[3]), half = size / 2, ar = it.ar, hue = D.genreHue[ar.home] || 260;
+      const isCand = !it.main && candidateMarble !== null && candidateMarble.arId === ar.id;
+      const isHoverM = !it.main && hoverMarbleId !== null && hoverMarbleId === ar.id;
+      const fr = it.fr || { R: cam.right, F: norm3([cam.fwd[0], 0, cam.fwd[2]]) };
+      const rWorld = Math.max(half / Math.max(0.01, s[3]), it.size * 0.56) * (isCand || isHoverM ? 1.12 : 1);
+      const pts = [];
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (let ci = 0; ci < 36; ci++) {
+        const ang = ci / 36 * Math.PI * 2;
+        const p3 = add3(it.p, add3(mul3(fr.R, Math.cos(ang) * rWorld), mul3(fr.F, Math.sin(ang) * rWorld)));
+        const sp = project(cam, p3);
+        if (sp !== null) {
+          pts.push(sp);
+          bx0 = Math.min(bx0, sp[0]); by0 = Math.min(by0, sp[1]);
+          bx1 = Math.max(bx1, sp[0]); by1 = Math.max(by1, sp[1]);
+        }
+      }
+      const box = pts.length >= 12 ? [bx0, by0, bx1, by1] : [s[0] - half, s[1] - half, s[0] + half, s[1] + half];
+      x.globalAlpha = a * (it.main || isCand || isHoverM ? 1 : 0.90);
+      x.fillStyle = it.main ? 'rgba(38,22,62,.95)' : isCand ? 'rgba(72,34,108,.96)' : isHoverM ? 'rgba(78,38,116,.96)' : 'rgba(54,26,82,.90)';
+      x.lineWidth = it.main ? 2.6 : isCand ? 3.2 : isHoverM ? 2.8 : 2.0; x.strokeStyle = it.main ? '#ffffff' : isCand ? '#9cc52c' : isHoverM ? '#f4ebff' : '#b57cff';
+      if (pts.length >= 12) {
+        x.beginPath();
+        x.moveTo(pts[0][0], pts[0][1]);
+        for (let ci = 1; ci < pts.length; ci++) { x.lineTo(pts[ci][0], pts[ci][1]); }
+        x.closePath(); x.fill(); x.stroke();
+      } else {
+        x.beginPath(); x.arc(s[0], s[1], half, 0, Math.PI * 2); x.fill(); x.stroke();
+      }
+      const disc = size * 0.34; x.fillStyle = 'hsl(' + hue + ',45%,45%)';
+      roundRect(x, s[0] - disc / 2, s[1] - half + size * 0.12, disc, disc, disc * 0.3); x.fill();
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '500 ' + Math.round(disc * 0.45) + 'px Ubuntu, sans-serif';
+      x.fillText(initials(ar.name), s[0], s[1] - half + size * 0.12 + disc / 2);
+      x.font = '500 ' + Math.round(clamp(size * 0.13, 11, 22)) + 'px "Grenze Gotisch", Georgia, serif';
+      let name = ar.name; while (x.measureText(name).width > size * 0.9 && name.length > 4) { name = name.slice(0, name.length - 2); }
+      if (name !== ar.name) { name += '…'; }
+      x.fillText(name, s[0], s[1] + size * 0.12);
+      x.font = '300 ' + Math.round(clamp(size * 0.085, 9.5, 13)) + 'px Ubuntu, sans-serif'; x.fillStyle = '#c9bce6';
+      const nRec = ar.albums.length;
+      const y0 = ar.albums[0].year, y1 = ar.albums[nRec - 1].year;
+      const yrs = y0 === 0 ? '' : (y0 === y1 ? ', ' + y0 : ', ' + y0 + '–' + y1);
+      const line2 = isCand ? 'Release to focus' : (it.sub ? it.sub : (nRec + (nRec === 1 ? ' record' : ' records') + yrs));
+      let sub = line2; while (x.measureText(sub).width > size * 0.9 && sub.length > 4) { sub = sub.slice(0, sub.length - 2); }
+      if (sub !== line2) { sub += '…'; }
+      if (isCand) { x.fillStyle = '#bfe052'; }
+      x.fillText(sub, s[0], s[1] + size * 0.3);
+      if (interactive && a > 0.25) {
+        if (it.main) { mainMarbleScreen = { x: s[0], y: s[1], arId: it.ar.id }; }
+        else if (it.go && it.go.length === 3) { marbleHits.push({ x: s[0], y: s[1], go: it.go, arId: it.ar.id }); }
+        if (it.go !== undefined) { hits.push({ box: box, go: it.go }); }
+      }
+    }
+    function linkLine(it, wgt) {
+      const a0 = project(cam, sc.mapPos(it.m0[0], it.m0[1], 0)), a1 = project(cam, sc.mapPos(it.m1[0], it.m1[1], 0));
+      if (a0 === null || a1 === null) { return; }
+      x.globalAlpha = wgt * alpha * 0.8; x.strokeStyle = it.color; x.lineWidth = 1.5; x.setLineDash([5, 4]);
+      const mx = (a0[0] + a1[0]) / 2, my = Math.min(a0[1], a1[1]) - Math.abs(a1[0] - a0[0]) * 0.18;
+      x.beginPath(); x.moveTo(a0[0], a0[1]); x.quadraticCurveTo(mx, my, a1[0], a1[1]); x.stroke(); x.setLineDash([]);
+      x.font = '400 11.5px Ubuntu, sans-serif'; x.textAlign = 'center'; x.fillStyle = it.color;
+      x.lineWidth = 3; x.strokeStyle = 'rgba(12,8,24,.8)';
+      const q = 0.78, tx = (1 - q) * (1 - q) * a0[0] + 2 * (1 - q) * q * mx + q * q * a1[0], ty = (1 - q) * (1 - q) * a0[1] + 2 * (1 - q) * q * my + q * q * a1[1] - 6;
+      x.strokeText(it.text, tx, ty); x.fillText(it.text, tx, ty);
+    }
+    const keysA = new Set(sc.A.items.filter(function (it) { return it.key !== undefined; }).map(function (it) { return it.key; }));
+    const keysB = new Set(sc.B.items.filter(function (it) { return it.key !== undefined; }).map(function (it) { return it.key; }));
+    [[sc.A, 1 - sc.f], [sc.B, sc.f]].forEach(function (pair, pi) {
+      if (pi === 1 && sc.A === sc.B) { return; }
+      const items = pair[0].items.slice().sort(function (p, q) {
+        return (p.pr === undefined ? 9 : p.pr) - (q.pr === undefined ? 9 : q.pr)
+          || (q.count || 0) - (p.count || 0)
+          || String(p.text || '').localeCompare(String(q.text || ''));
+      });
+      items.forEach(function (it) {
+        const shared = it.key !== undefined && keysA.has(it.key) && keysB.has(it.key) && sc.A !== sc.B;
+        if (shared && pi === 0) { return; }
+        const wgt = (shared ? 1 : pair[1]) * (it.fade !== undefined ? it.fade : 1); if (wgt < 0.01) { return; }
+        if (it.type === 'trail' || it.type === 'arlink') { /* drawn behind WebGL covers in drawBack */ }
+        else if (it.type === 'link') { linkLine(it, wgt); }
+        else if (it.type === 'card') { card(it, wgt); }
+        else if (it.type === 'year') { textAt({ m: it.m, text: it.text, px: 13, color: '#78c4d6', italic: true, align: 'left', pr: 1, key: it.key }, wgt); }
+        else { textAt(it, wgt); }
+      });
+    });
+    if (sc.B.big !== undefined && sc.f > 0.6) {
+      const bid = sc.B.big.id;
+      const cabAlpha = smooth((sc.f - 0.6) / 0.4) * alpha;
+      const br = HIT.r[bid], cx = HIT.x[bid], cy = HIT.y[bid], bRad = br * 0.08;
+      const segKinds = (sc.B.relKinds || []).slice().reverse();
+      const segCount = Math.max(1, segKinds.length), gap = 6;
+      const span = Math.max(10, 2 * br - 2 * bRad), segW = (span - (segCount - 1) * gap) / segCount;
+      const segMap = {};
+      segKinds.forEach(function (sk, si) {
+        const sx0 = cx - br + bRad + si * (segW + gap), sx1 = sx0 + segW;
+        segMap[sk.kind] = { sx0: sx0, sx1: sx1, color: sk.color };
+      });
+      sc.B.rel.forEach(function (r) {
+        if (HIT.z[bid] < 1 || HIT.z[r.id] < 1) { return; }
+        const seg = segMap[r.kind] || { sx0: cx - br * 0.5, sx1: cx + br * 0.5 };
+        const ax = lerp(seg.sx0 + 3, seg.sx1 - 3, (r.idxInKind + 0.5) / Math.max(1, r.countInKind));
+        const ay = cy + br;
+        const rr = HIT.r[r.id], rx = HIT.x[r.id], ry = HIT.y[r.id] - rr, cr = rr * 0.1;
+        const dy = Math.max(20, ry - ay);
+        const dropOut = clamp(dy * 0.24, 24, 68);
+        const dropIn = clamp(dy * 0.46, 48, 115);
+        x.globalAlpha = 0.82 * cabAlpha; x.strokeStyle = r.color; x.lineWidth = 1.7; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(ax, ay);
+        x.bezierCurveTo(ax, ay + dropOut, rx, ry - dropIn, rx, ry);
+        x.stroke();
+        /* Top-only colored bar on each related album cover */
+        x.globalAlpha = cabAlpha * 0.95; x.strokeStyle = r.color; x.lineWidth = 2.5;
+        x.beginPath(); x.moveTo(rx - rr + cr, ry); x.lineTo(rx + rr - cr, ry); x.stroke();
+      });
+      x.lineCap = 'butt';
+    } else if (view.hover !== null && view.L < 3.5) {
+      const rel = relatedTo(D.items[view.hover]);
+      const hLinks = [];
+      REL_KINDS.forEach(function (k) { rel[k[0]].forEach(function (r) { hLinks.push({ c: k[2], r: r }); }); });
+      const totalH = Math.max(1, hLinks.length), hr = Math.max(4, HIT.r[view.hover]);
+      hLinks.forEach(function (hl, hi) {
+        const it = hl.r.b;
+        if (HIT.z[view.hover] < 1 || HIT.z[it.id] < 1) { return; }
+        const hx = HIT.x[view.hover], hy = HIT.y[view.hover], tx = HIT.x[it.id], ty = HIT.y[it.id];
+        const baseAng = Math.atan2(ty - hy, tx - hx);
+        const fan = totalH > 1 ? ((hi / (totalH - 1)) - 0.5) * 0.9 : 0;
+        const ang = baseAng + fan;
+        const x0 = hx + Math.cos(ang) * hr * 0.85, y0 = hy + Math.sin(ang) * hr * 0.85;
+        const d = Math.hypot(tx - x0, ty - y0);
+        const out = clamp(d * 0.28, 22, 85);
+        x.globalAlpha = 0.85 * alpha; x.strokeStyle = hl.c; x.lineWidth = 1.4;
+        x.beginPath(); x.moveTo(x0, y0);
+        x.bezierCurveTo(x0 + Math.cos(ang) * out, y0 + Math.sin(ang) * out, (x0 + tx) * 0.5, ty - clamp(d * 0.14, 10, 48), tx, ty);
+        x.stroke();
+      });
+    }
+    if (sc.B.big !== undefined && sc.f > 0.05) {
+      const i = sc.B.big.id;
+      if (HIT.z[i] >= 1 && HIT.r[i] > 40) {
+        const r = HIT.r[i], cx = HIT.x[i], cy = HIT.y[i], img = bigCoverImg(D.items[i].a);
+        const aBig = smooth((sc.f - 0.5) * 2) * alpha;
+        x.save();
+        roundRect(x, cx - r, cy - r, 2 * r, 2 * r, r * 0.08);
+        x.clip();
+        x.globalAlpha = aBig;
+        if (img !== null) { x.drawImage(img, cx - r, cy - r, 2 * r, 2 * r); }
+        else { drawProcCover(x, D.items[i].a, cx - r, cy - r, 2 * r); }
+        x.restore();
+        /* Segmented colored sub-lines along the bottom edge of the main album cover */
+        if (sc.f > 0.6) {
+          const segKinds = (sc.B.relKinds || []).slice().reverse();
+          const segCount = Math.max(1, segKinds.length), bRad = r * 0.08, gap = 6;
+          const span = Math.max(10, 2 * r - 2 * bRad), segW = (span - (segCount - 1) * gap) / segCount;
+          x.globalAlpha = smooth((sc.f - 0.6) / 0.4) * alpha * 0.96; x.lineWidth = 3; x.lineCap = 'round';
+          segKinds.forEach(function (sk, si) {
+            const sx0 = cx - r + bRad + si * (segW + gap);
+            x.strokeStyle = sk.color;
+            x.beginPath(); x.moveTo(sx0, cy + r); x.lineTo(sx0 + segW, cy + r); x.stroke();
+          });
+          x.lineCap = 'butt';
+        }
+        /* Proportional Album info to the right + horizontal line from title to year */
+        const bItem = sc.B.big.b || D.items[i];
+        const infoA = smooth((sc.f - 0.65) / 0.35) * alpha;
+        if (infoA > 0.03) {
+          const rx0 = cx + r + Math.max(26, r * 0.26);
+          const rightEdge = Math.min(VIEW.w - 36, Math.max(rx0 + 280, VIEW.w * 0.86));
+          const titlePx = Math.round(clamp(r * 0.34, 24, 48));
+          const yearPx = Math.round(clamp(r * 0.30, 20, 42));
+          const artPx = Math.round(clamp(r * 0.21, 15, 28));
+          const genPx = Math.round(clamp(r * 0.145, 11, 20));
+          const topY = cy - r + titlePx * 1.15;
+          x.globalAlpha = infoA; x.textBaseline = 'alphabetic';
+          const yrStr = bItem.year > 0 ? String(bItem.year) : '';
+          x.font = '500 ' + yearPx + 'px "Grenze Gotisch", Georgia, serif';
+          const yrW = yrStr ? x.measureText(yrStr).width + 20 : 0;
+          x.font = '500 ' + titlePx + 'px "Grenze Gotisch", Georgia, serif';
+          let tStr = bItem.title;
+          const maxTW = Math.max(120, rightEdge - rx0 - yrW);
+          while (x.measureText(tStr).width > maxTW && tStr.length > 4) { tStr = tStr.slice(0, tStr.length - 2); }
+          if (tStr !== bItem.title) { tStr += '…'; }
+          x.lineWidth = 3; x.strokeStyle = 'rgba(12,8,24,.75)'; x.fillStyle = '#f6edff'; x.textAlign = 'left';
+          x.strokeText(tStr, rx0, topY); x.fillText(tStr, rx0, topY);
+          if (yrStr) {
+            x.font = '500 ' + yearPx + 'px "Grenze Gotisch", Georgia, serif';
+            x.fillStyle = '#d9c4ff'; x.textAlign = 'right';
+            x.strokeText(yrStr, rightEdge, topY); x.fillText(yrStr, rightEdge, topY);
+          }
+          const lineY = topY + Math.round(titlePx * 0.34);
+          x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5;
+          x.beginPath(); x.moveTo(rx0, lineY); x.lineTo(rightEdge, lineY); x.stroke();
+          const artY = lineY + Math.round(artPx * 1.35);
+          x.font = '400 ' + artPx + 'px Ubuntu, sans-serif'; x.textAlign = 'left';
+          let aStr = bItem.artistName;
+          while (x.measureText(aStr).width > rightEdge - rx0 && aStr.length > 4) { aStr = aStr.slice(0, aStr.length - 2); }
+          if (aStr !== bItem.artistName) { aStr += '…'; }
+          const aW = x.measureText(aStr).width;
+          x.strokeText(aStr, rx0, artY); x.fillStyle = '#e4d2ff'; x.fillText(aStr, rx0, artY);
+          if (interactive && infoA > 0.3) { hits.push({ box: [rx0 - 4, artY - artPx * 0.85, rx0 + aW + 4, artY + artPx * 0.35], go: artistPath(D.artists[bItem.artistId]) }); }
+          const genY = artY + Math.round(genPx * 1.65);
+          x.font = '400 ' + genPx + 'px Ubuntu, sans-serif';
+          const gFull = bItem.genres.slice(0, 3).join(' · ');
+          let gStr = gFull;
+          while (x.measureText(gStr).width > rightEdge - rx0 && gStr.length > 4) { gStr = gStr.slice(0, gStr.length - 2); }
+          if (gStr !== gFull) { gStr += '…'; }
+          const gW = x.measureText(gStr).width;
+          x.strokeText(gStr, rx0, genY); x.fillStyle = '#a896cc'; x.fillText(gStr, rx0, genY);
+          if (interactive && infoA > 0.3) { hits.push({ box: [rx0 - 4, genY - genPx * 0.85, rx0 + gW + 4, genY + genPx * 0.35], go: [bItem.group, bItem.branch] }); }
+        }
+      }
+    }
+    if (dragging && view.L >= 2.15 && view.L <= 3.35 && candidateMarble !== null) {
+      x.save();
+      x.globalAlpha = 0.55 * alpha;
+      x.strokeStyle = '#9cc52c';
+      x.lineWidth = 1.6;
+      x.setLineDash([4, 4]);
+      x.beginPath();
+      x.arc(VIEW.w * 0.5, VIEW.h * 0.5, 20, 0, Math.PI * 2);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(VIEW.w * 0.5, VIEW.h * 0.5);
+      x.lineTo(candidateMarble.x, candidateMarble.y);
+      x.stroke();
+      x.setLineDash([]);
+      x.restore();
+    }
+    x.globalAlpha = 1;
+  }
+
+  function domUpdate() {
+    const path = view.route !== null ? view.route.newPath : view.path;
+    const here = Math.round(view.route !== null ? path.length : view.L);
+    const key = JSON.stringify(path) + ':' + here;
+    if (key !== crumbKey) {
+      crumbKey = key;
+      const cb = document.getElementById('sf-crumbs');
+      if (cb !== null) {
+        let h = '<button' + attr('sfCrumb', { depth: 0 }) + ' class="' + (here === 0 ? 'here' : '') + '">Library</button>';
+        for (let k = 0; k < path.length; k++) { h += '<i>›</i><button' + attr('sfCrumb', { depth: k + 1 }) + ' class="' + (here === k + 1 ? 'here' : '') + '">' + esc(pathName(path, k)) + '</button>'; }
+        cb.innerHTML = h;
+      }
+      noteEl.textContent = LEVELS[here] + ': ' + LEVEL_NOTE[here];
+      rulerEl.querySelectorAll('button').forEach(function (b) {
+        const d = Number(b.dataset.sfdepth);
+        b.disabled = d > path.length;
+        b.classList.toggle('on', d === here);
+      });
+    }
+    rmarkEl.style.top = (12 + view.L / 4 * 156) + 'px';
+  }
+
+  function interpScene(a, b, t) {
+    const N = D.N;
+    if (mixPosBuf.length < N * 3) { mixPosBuf = new Float32Array(N * 3); mixPBuf = new Float32Array(N * PN); }
+    const pos = mixPosBuf, P = mixPBuf, omt = 1 - t;
+    for (let i = 0; i < N * 3; i++) { pos[i] = a.pos[i] * omt + b.pos[i] * t; }
+    for (let i = 0; i < N * PN; i++) { P[i] = a.P[i] * omt + b.P[i] * t; }
+    for (let i = 0; i < N; i++) {
+      const o = i * PN;
+      if (a.P[o + 11] === 0 && b.P[o + 11] > 0) { P[o + 8] = b.P[o + 8]; P[o + 9] = b.P[o + 9]; P[o + 10] = b.P[o + 10]; }
+      if (b.P[o + 11] === 0 && a.P[o + 11] > 0) { P[o + 8] = a.P[o + 8]; P[o + 9] = a.P[o + 9]; P[o + 10] = a.P[o + 10]; }
+    }
+    let eye = lerp3(a.cam.eye, b.cam.eye, t), target = lerp3(a.cam.target, b.cam.target, t);
+    let fwd = norm3(sub3(target, eye)), up = blendUp(a.cam, b.cam, t, fwd), right = norm3(cross3(fwd, up));
+    up = cross3(right, fwd);
+    const fov = lerp(a.cam.fov, b.cam.fov, t);
+    const cam = { eye: eye, fwd: fwd, right: right, up: up, fov: fov, f: 1 / Math.tan(fov / 2), dist: len3(sub3(target, eye)) };
+    const oldCards = new Map(), newCards = new Map();
+    a.B.items.forEach(function (it) { if (it.type === 'card') { oldCards.set(it.ar.id, it); } });
+    b.B.items.forEach(function (it) { if (it.type === 'card') { newCards.set(it.ar.id, it); } });
+    const blendedItems = [];
+    newCards.forEach(function (nc, aid) {
+      const oc = oldCards.get(aid);
+      if (oc !== undefined) {
+        blendedItems.push({ type: 'card', p: lerp3(oc.p, nc.p, t), fr: nc.fr, size: lerp(oc.size, nc.size, t), ar: nc.ar, main: nc.main, sub: nc.sub, go: nc.go, fade: 1 });
+      } else {
+        blendedItems.push({ type: 'card', p: nc.p, fr: nc.fr, size: nc.size, ar: nc.ar, main: nc.main, sub: nc.sub, go: nc.go, fade: t });
+      }
+    });
+    oldCards.forEach(function (oc, aid) {
+      if (!newCards.has(aid)) {
+        blendedItems.push({ type: 'card', p: oc.p, fr: oc.fr, size: oc.size, ar: oc.ar, main: oc.main, sub: oc.sub, go: oc.go, fade: omt });
+      }
+    });
+    a.B.items.forEach(function (it) {
+      if (it.type === 'card') { return; }
+      const c = {}; Object.keys(it).forEach(function (k) { c[k] = it[k]; });
+      c.fade = omt;
+      blendedItems.push(c);
+    });
+    b.B.items.forEach(function (it) {
+      if (it.type === 'card') { return; }
+      const c = {}; Object.keys(it).forEach(function (k) { c[k] = it[k]; });
+      c.fade = t;
+      blendedItems.push(c);
+    });
+    const branchA = new Float32Array(b.B.branchA.length);
+    for (let i = 0; i < branchA.length; i++) { branchA[i] = lerp(a.B.branchA[i], b.B.branchA[i], t); }
+    const kfMix = { k: b.B.k, path: b.B.path, v: b.B.v, w: b.w, W: b.B.W, P: P, mapped: b.B.mapped, items: blendedItems, branchA: branchA, guideA: lerp(a.B.guideA, b.B.guideA, t), focus: b.B.focus };
+    const sameGenre = a.B.path[0] === b.B.path[0] && a.B.path[1] === b.B.path[1] && a.A.k === b.A.k && a.B.k === b.B.k;
+    return {
+      w: b.w, A: kfMix, B: kfMix, f: 1, pos: pos, P: P, cam: cam,
+      mapPos: sameGenre ? b.mapPos : function (u, tt, lift) { return lerp3(a.mapPos(u, tt, lift), b.mapPos(u, tt, lift), t); }
+    };
+  }
+
+  function renderFrame(now) {
+    if (D === null || D.N === 0 || VIEW.w <= 1 || VIEW.h <= 1) { return; }
+    const w = worldNow();
+    let sc = null, old = null, mt = 1, isMarble = false;
+    if (view.morph !== null) {
+      mt = easeInOut(clamp((now - view.morph.t0) / (view.morph.dur || 950), 0, 1));
+      if (mt >= 1) {
+        view.morph = null;
+        sc = evalScene(w);
+      } else {
+        isMarble = view.morph.kind === 'marble';
+        if (isMarble) {
+          if (!view.morph.oldSc) { view.morph.oldSc = evalScene(view.morph.from, view.morph.path, view.morph.L, view.morph.pan); }
+          if (!view.morph.newSc || Math.abs(view.L - view.morph.newL) > 1e-4) {
+            view.morph.newSc = evalScene(w);
+            view.morph.newL = view.L;
+          }
+          old = view.morph.oldSc;
+          sc = view.morph.newSc;
+        } else {
+          sc = evalScene(w);
+          if (!view.morph.oldSc) { view.morph.oldSc = evalScene(view.morph.from, view.morph.path, view.morph.L, view.morph.pan); }
+          old = view.morph.oldSc;
+        }
+      }
+    } else {
+      sc = evalScene(w);
+    }
+    const drawSc = (old !== null && isMarble) ? interpScene(old, sc, mt) : sc;
+    scene = drawSc;
+    const q = quads(drawSc), fpx = VIEW.h / 2 * drawSc.cam.f;
+    for (let i = 0; i < D.N; i++) {
+      const z = q.depth[i]; HIT.z[i] = z;
+      if (z < 1) { HIT.a[i] = 0; continue; }
+      const c = toCam(drawSc.cam, [drawSc.pos[i * 3], drawSc.pos[i * 3 + 1], drawSc.pos[i * 3 + 2]]);
+      HIT.x[i] = VIEW.w / 2 + c[0] / z * fpx; HIT.y[i] = VIEW.h / 2 - c[1] / z * fpx;
+      HIT.r[i] = drawSc.P[i * PN + 4] / 2 * fpx / z; HIT.a[i] = drawSc.P[i * PN + 5];
+    }
+    BG.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+    BG.globalAlpha = 1; BG.fillStyle = '#120d22'; BG.fillRect(0, 0, VIEW.w, VIEW.h);
+    FG.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+    FG.clearRect(0, 0, VIEW.w, VIEW.h);
+    hits.length = 0; marbleHits = []; mainMarbleScreen = null;
+    if (old !== null && !isMarble) {
+      const qOld = quads(old);
+      drawBack(old, 1 - mt);
+      drawBack(drawSc, mt);
+      drawGL(drawSc, q, qOld, mt);
+      drawFront(old, 1 - mt, false);
+      drawFront(drawSc, mt, true);
+    } else {
+      drawBack(drawSc, 1);
+      drawGL(drawSc, q, null, 1);
+      drawFront(drawSc, 1, true);
+    }
+    domUpdate();
+  }
+
+  function busy() {
+    return mounted && D !== null && D.N > 0 && (view.route !== null || Math.abs(view.targetL - view.L) > 1e-4 || view.morph !== null || labelFading || (state.starfield.variant === 'C' && view.L < 0.999 && !dragging));
+  }
+  function kick() { if (mounted && rafId === 0) { lastT = performance.now(); rafId = requestAnimationFrame(tickSF); } }
+  function tickSF(now) {
+    rafId = 0;
+    if (!mounted || D === null || D.N === 0) { return; }
+    const dt = clamp((now - lastT) / 1000, 0, 0.05); lastT = now; frameDt = Math.max(0.004, dt);
+    if (view.route !== null) { stepRoute(now); }
+    else if (Math.abs(view.targetL - view.L) > 1e-4) {
+      view.L += (view.targetL - view.L) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(view.targetL - view.L) < 1e-3) { view.L = view.targetL; }
+      if (view.path.length > Math.ceil(view.L - 1e-6) && view.targetL < view.path.length) { view.path = view.path.slice(0, Math.max(Math.ceil(view.L - 1e-6), Math.ceil(view.targetL - 1e-6))); }
+    }
+    if (state.starfield.variant === 'C' && view.L < 0.999 && !dragging) { view.spin += dt * 0.06; }
+    if (view.L <= TURN_HOLD) {
+      const p = view.route !== null ? view.route.newPath : view.path;
+      view.turns = Math.round((view.spin + (p.length === 0 ? 0 : genreTurn(p[0]))) / (2 * Math.PI));
+    }
+    renderFrame(now);
+    if (busy()) { rafId = requestAnimationFrame(tickSF); }
+  }
+
+  function switchArtistMarble(newPath) {
+    view.morph = {
+      kind: 'marble',
+      from: worldNow(),
+      path: view.path.slice(),
+      L: view.L,
+      pan: { x: view.pan.x, y: view.pan.y },
+      oldSc: scene,
+      t0: performance.now(),
+      dur: 340
+    };
+    view.path = newPath.slice();
+    view.pan = { x: 0, y: 0 };
+    view.drag = { yaw: 0, pitch: 0 };
+    candidateMarble = null;
+    hoverMarbleId = null;
+    crumbKey = '';
+    kick();
+  }
+  function updateMarbleCandidate() {
+    candidateMarble = null;
+    if (view.L < 2.15 || view.L > 3.35 || view.morph !== null || view.route !== null || marbleHits.length === 0) { return; }
+    const cx = VIEW.w * 0.5, cy = VIEW.h * 0.5;
+    const dMain = mainMarbleScreen ? Math.hypot(mainMarbleScreen.x - cx, mainMarbleScreen.y - cy) : Infinity;
+    let best = null, dBest = Infinity;
+    for (let mi = 0; mi < marbleHits.length; mi++) {
+      const d = Math.hypot(marbleHits[mi].x - cx, marbleHits[mi].y - cy);
+      if (d < dBest) { dBest = d; best = marbleHits[mi]; }
+    }
+    if (best !== null && dBest < dMain * 1.15 && dBest < Math.min(VIEW.w, VIEW.h) * 0.45) {
+      candidateMarble = best;
+    }
+  }
+  function depthNow() { return view.route !== null ? view.route.newPath.length : Math.round(view.L); }
+  function back() { const d = depthNow(); if (d > 0) { goTo((view.route !== null ? view.route.newPath : view.path).slice(0, d - 1)); return true; } return false; }
+  function hitAlbum(mx, my) {
+    if (D === null || scene === null) { return -1; }
+    if (scene.B.rel && view.L > 3.4) {
+      const ids = scene.B.big ? [scene.B.big.id].concat(scene.B.rel.map(function (r) { return r.id; })) : scene.B.rel.map(function (r) { return r.id; });
+      let rbest = -1, rbestZ = Infinity;
+      for (let k = 0; k < ids.length; k++) {
+        const i = ids[k];
+        if (HIT.a[i] < 0.25 || HIT.z[i] < 1) { continue; }
+        const pad = scene.B.big && i === scene.B.big.id ? HIT.r[i] : Math.max(HIT.r[i] * 1.25 + 6, 16);
+        if (Math.abs(mx - HIT.x[i]) <= pad && Math.abs(my - HIT.y[i]) <= pad && HIT.z[i] < rbestZ) { rbest = i; rbestZ = HIT.z[i]; }
+      }
+      return rbest;
+    }
+    let best = -1, bestZ = Infinity;
+    for (let i = 0; i < D.N; i++) {
+      if (HIT.a[i] < 0.3 || HIT.z[i] < 1) { continue; }
+      const r = Math.max(HIT.r[i] * (scene.P[i * PN + 6] > 0.5 ? 1.3 : 1), 5);
+      if (Math.abs(mx - HIT.x[i]) <= r && Math.abs(my - HIT.y[i]) <= r && HIT.z[i] < bestZ) { best = i; bestZ = HIT.z[i]; }
+    }
+    return best;
+  }
+  function hitLabel(mx, my) { const h = hits.slice().reverse().find(function (t) { return mx >= t.box[0] && mx <= t.box[2] && my >= t.box[1] && my <= t.box[3]; }); return h === undefined ? null : h.go; }
+  function nearestFocus(mx, my, anyVisible) {
+    let best = -1, bd = Infinity;
+    if (anyVisible) {
+      for (let i = 0; i < D.N; i++) {
+        if (HIT.a[i] < 0.18 || HIT.z[i] < 1) { continue; }
+        const d = Math.hypot(HIT.x[i] - mx, HIT.y[i] - my);
+        if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+    const kf = kfGet(worldNow(), view.path, view.path.length);
+    kf.focus.forEach(function (i) { if (HIT.z[i] < 1) { return; } const d = Math.hypot(HIT.x[i] - mx, HIT.y[i] - my); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+
+  function ensureWrap() {
+    if (wrap !== null) { return; }
+    wrap = document.createElement('div'); wrap.className = 'sf-wrap';
+    wrap.innerHTML = '<canvas class="sf-cv sf-bg"></canvas><canvas class="sf-cv sf-gl"></canvas><canvas class="sf-cv sf-fg"></canvas>'
+      + '<div class="sf-note"></div>'
+      + '<div class="sf-ruler">' + LEVELS.map(function (lv, k) { return '<button data-sfdepth="' + k + '">' + lv + '</button>'; }).join('') + '<span class="sf-rmark"></span></div>'
+      + '<div class="sf-tip" hidden></div>'
+      + '<div class="sf-hint">Drag to pan · Shift+drag to tilt/turn · scroll to zoom · click a star or label (double-click to play) · right-click or Esc goes back</div>'
+      + '<div class="sf-empty" hidden>No records match the current view.</div>';
+    cvBg = wrap.querySelector('.sf-bg'); cvGl = wrap.querySelector('.sf-gl'); cvFg = wrap.querySelector('.sf-fg');
+    BG = cvBg.getContext('2d'); FG = cvFg.getContext('2d');
+    noteEl = wrap.querySelector('.sf-note'); rulerEl = wrap.querySelector('.sf-ruler');
+    rmarkEl = wrap.querySelector('.sf-rmark'); tipEl = wrap.querySelector('.sf-tip'); emptyEl = wrap.querySelector('.sf-empty');
+
+    ro = new ResizeObserver(function () {
+      if (!mounted) { return; }
+      const r = wrap.getBoundingClientRect();
+      VIEW.w = Math.max(1, Math.round(r.width)); VIEW.h = Math.max(1, Math.round(r.height));
+      VIEW.dpr = Math.min(2, window.devicePixelRatio || 1);
+      [cvBg, cvGl, cvFg].forEach(function (c) { c.width = Math.round(VIEW.w * VIEW.dpr); c.height = Math.round(VIEW.h * VIEW.dpr); });
+      KF.clear(); kick();
+    });
+    ro.observe(wrap);
+
+    cvFg.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.button !== 1) { return; }
+      if (e.button === 1) { e.preventDefault(); }
+      downAt = {
+        x: e.clientX, y: e.clientY, btn: e.button, shift: e.shiftKey,
+        yaw: view.drag.yaw, pitch: view.drag.pitch, spin: view.spin,
+        panX: view.pan.x, panY: view.pan.y
+      };
+      cvFg.setPointerCapture(e.pointerId);
+    });
+    cvFg.addEventListener('pointermove', function (e) {
+      const r = cvFg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (downAt !== null) {
+        const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
+        if (!dragging && Math.abs(dx) + Math.abs(dy) > 4) { dragging = true; cvFg.classList.add('drag'); tipEl.hidden = true; }
+        if (dragging) {
+          if (downAt.shift || downAt.btn === 1) {
+            if (state.starfield.variant === 'C' && view.L < 0.5) { view.spin = downAt.spin + dx * 0.006; view.drag.pitch = clamp(downAt.pitch + dy * 0.003, -0.5, 0.5); }
+            else { view.drag.yaw = clamp(downAt.yaw + dx * 0.003, -0.9, 0.9); view.drag.pitch = clamp(downAt.pitch + dy * 0.003, -0.5, 0.5); }
+          } else {
+            const scale = scene ? (2 * scene.cam.dist) / (Math.max(1, VIEW.h) * scene.cam.f) : 1;
+            const boost = (view.L >= 2.1 && view.L <= 3.35) ? 1.45 : 1;
+            view.pan.x = clamp(downAt.panX - dx * scale * boost, -3500, 3500);
+            view.pan.y = clamp(downAt.panY + dy * scale * boost, -3500, 3500);
+            updateMarbleCandidate();
+          }
+          kick(); return;
+        }
+      }
+      const labHover = hitLabel(mx, my);
+      const onMarble = labHover !== null && labHover.length === 3 && view.L >= 2.15 && view.L <= 3.35;
+      const hiHover = hitAlbum(mx, my);
+      const ownHover = hiHover >= 0 && scene && scene.B.layoutIds && scene.B.layoutIds.has(hiHover);
+      const i = (onMarble && !ownHover) ? -1 : hiHover;
+      const lab = i < 0 ? labHover : null;
+      const newHoverM = (onMarble && !ownHover) ? labHover[2] : null;
+      if (newHoverM !== hoverMarbleId) { hoverMarbleId = newHoverM; kick(); }
+      cvFg.classList.toggle('hand', i >= 0 || lab !== null);
+      if (i !== view.hover) {
+        view.hover = i < 0 ? null : i;
+        view.hoverRel = null;
+        if (view.hover !== null && view.L < 3.5) {
+          const rel = relatedTo(D.items[i]), m = new Map();
+          REL_KINDS.forEach(function (k) { const c = k[2]; rel[k[0]].forEach(function (rr) { m.set(rr.b.id, [parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255]); }); });
+          view.hoverRel = m;
+        }
+        kick();
+      }
+      if (i < 0) { tipEl.hidden = true; return; }
+      const it = D.items[i];
+      tipEl.innerHTML = '<b>' + esc(it.title) + '</b> · ' + esc(it.artistName) + (it.year > 0 ? ' · ' + it.year : '')
+        + '<br><span style="color:var(--dim)">' + esc(it.genres.join(', ') + (it.labels.length > 0 ? ' · ' + it.labels[0] : '')) + '</span>';
+      tipEl.hidden = false;
+      tipEl.style.left = Math.min(mx + 14, VIEW.w - tipEl.offsetWidth - 8) + 'px';
+      tipEl.style.top = Math.min(my + 16, VIEW.h - tipEl.offsetHeight - 8) + 'px';
+    });
+    let lastAlbumClick = null;
+    cvFg.addEventListener('pointerup', function (e) {
+      if (downAt === null) { return; }
+      const wasDrag = dragging; downAt = null; dragging = false; cvFg.classList.remove('drag');
+      if (wasDrag) {
+        updateMarbleCandidate();
+        if (!e.shiftKey && candidateMarble !== null) { switchArtistMarble(candidateMarble.go); }
+        else { candidateMarble = null; kick(); }
+        return;
+      }
+      const r = cvFg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const lab = hitLabel(mx, my);
+      const isArtistMarble = lab !== null && lab.length === 3 && view.L >= 2.15 && view.L <= 3.35;
+      const hi = hitAlbum(mx, my);
+      const ownAlbum = hi >= 0 && scene && scene.B.layoutIds && scene.B.layoutIds.has(hi);
+      if (ownAlbum || (hi >= 0 && !isArtistMarble)) {
+        const it = D.items[hi], ap = albumPath(it), d = depthNow(), path = view.path.slice(0, d);
+        const nowT = performance.now();
+        const dbl = e.detail === 2 && lastAlbumClick !== null && lastAlbumClick.id === it.a.id && (nowT - lastAlbumClick.t) < 600;
+        lastAlbumClick = { id: it.a.id, t: nowT };
+        state.selected = it.a.id;
+        if (dbl && playable(it.a)) { ACTIONS.playTrack({ id: it.a.id, idx: '0' }); render(); return; }
+        let same = true; for (let k = 0; k < d; k++) { if (ap[k] !== path[k]) { same = false; } }
+        goTo(same ? ap.slice(0, Math.min(4, d + 1)) : ap.slice(0, Math.max(1, d)));
+        showRise(); render();
+        return;
+      }
+      if (lab !== null) {
+        if (isArtistMarble) {
+          switchArtistMarble(lab);
+        } else {
+          if (lab.length === 4) { state.selected = D.items[lab[3]].a.id; showRise(); render(); }
+          goTo(lab);
+        }
+      }
+    });
+    cvFg.addEventListener('pointerleave', function () { tipEl.hidden = true; if (view.hover !== null || hoverMarbleId !== null) { view.hover = null; view.hoverRel = null; hoverMarbleId = null; kick(); } });
+    wrap.addEventListener('wheel', function (e) {
+      if (D === null || D.N === 0) { return; }
+      e.preventDefault(); e.stopPropagation();
+      const r = cvFg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (view.route !== null) { view.route = null; view.targetL = view.L; }
+      const unit = [1, 33, VIEW.h][e.deltaMode] || 1;
+      const tPrev = view.targetL;
+      let t = clamp(tPrev - e.deltaY * unit * 0.0022, 0, 4);
+      const panned = Math.hypot(view.pan.x, view.pan.y) > 35;
+      if (e.deltaY < 0 && view.L >= 2.0 && view.L < 3.35) {
+        const labM = hitLabel(mx, my);
+        if (labM !== null && labM.length === 3 && view.path[2] !== labM[2]) {
+          switchArtistMarble(labM);
+        }
+      }
+      if (e.deltaY < 0 && panned && view.L < 3.4) {
+        const hi0 = hitAlbum(mx, my);
+        const lab0 = hitLabel(mx, my);
+        let altAp = hi0 >= 0 ? albumPath(D.items[hi0]) : (lab0 !== null ? lab0 : null);
+        if (altAp === null) {
+          const ni0 = nearestFocus(mx, my, true);
+          if (ni0 >= 0 && Math.hypot(HIT.x[ni0] - mx, HIT.y[ni0] - my) < 90) { altAp = albumPath(D.items[ni0]); }
+        }
+        if (altAp !== null && view.path.length > 0) {
+          const keepLen = Math.min(view.path.length, altAp.length);
+          let diff = false;
+          for (let k = 0; k < keepLen; k++) { if (altAp[k] !== view.path[k]) { diff = true; break; } }
+          if (diff) {
+            const dNow = Math.max(0, Math.min(keepLen, Math.floor(view.L)));
+            view.path = altAp.slice(0, Math.max(1, dNow + 1));
+            view.pan.x *= 0.45;
+            view.pan.y *= 0.45;
+          }
+        }
+      }
+      while (t > view.path.length) {
+        let nextSeg = null;
+        const hi = hitAlbum(mx, my);
+        if (hi >= 0) {
+          const ap = albumPath(D.items[hi]);
+          nextSeg = view.path.length === 3 ? hi : ap[view.path.length];
+        } else {
+          const lab = hitLabel(mx, my);
+          if (lab !== null && lab.length > view.path.length) { nextSeg = lab[view.path.length]; }
+          else {
+            const ni = nearestFocus(mx, my, view.path.length < 3);
+            if (ni >= 0) {
+              const ap2 = albumPath(D.items[ni]);
+              nextSeg = view.path.length === 3 ? ni : ap2[view.path.length];
+            }
+          }
+        }
+        if (nextSeg === null) { t = view.path.length; break; }
+        view.path = view.path.concat([nextSeg]);
+        view.pan.x *= 0.45;
+        view.pan.y *= 0.45;
+      }
+      if (e.deltaY < 0 && t > tPrev) {
+        view.pan.x *= 0.9;
+        view.pan.y *= 0.9;
+      } else if (e.deltaY > 0 && t < tPrev && t < 0.35) {
+        const pull = clamp(t / 0.35, 0, 1);
+        view.pan.x *= pull;
+        view.pan.y *= pull;
+      }
+      view.targetL = t; tipEl.hidden = true; kick();
+    }, { passive: false });
+    rulerEl.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-sfdepth]');
+      if (b !== null && !b.disabled) { goTo((view.route !== null ? view.route.newPath : view.path).slice(0, Number(b.dataset.sfdepth))); }
+    });
+  }
+
+  function syncData() {
+    const k = albumsVersion + '|' + (state.explore ? 1 : 0) + '|' + JSON.stringify(state.filter) + '|' + searchWords.join(' ');
+    if (k === dataKey && D !== null) { return; }
+    dataKey = k;
+    const list = visible();
+    D = buildData(list);
+    KF.clear(); relCache.clear(); labelAlpha.clear(); crumbKey = '';
+    view.path = []; view.L = 0; view.targetL = 0; view.route = null; view.drag = { yaw: 0, pitch: 0 }; view.pan = { x: 0, y: 0 }; view.hover = null; view.hoverRel = null;
+    emptyEl.hidden = D.N > 0;
+    if (D.N > 0) { uploadAtlas(); }
+  }
+
+  return {
+    mount: function () {
+      const host = document.getElementById('sf-host');
+      if (host === null) { mounted = false; return; }
+      ensureWrap();
+      if (wrap.parentElement !== host) { host.appendChild(wrap); }
+      mounted = true;
+      const r = wrap.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        VIEW.w = Math.round(r.width); VIEW.h = Math.round(r.height); VIEW.dpr = Math.min(2, window.devicePixelRatio || 1);
+        [cvBg, cvGl, cvFg].forEach(function (c) { c.width = Math.round(VIEW.w * VIEW.dpr); c.height = Math.round(VIEW.h * VIEW.dpr); });
+      }
+      syncData();
+      crumbKey = '';
+      domUpdate();
+      kick();
+    },
+    unmount: function () {
+      mounted = false;
+      if (rafId !== 0) { cancelAnimationFrame(rafId); rafId = 0; }
+    },
+    onVariant: function (fromV, toV) {
+      if (!mounted || D === null || D.N === 0) { return; }
+      const near = fromV === 'C' ? 'new' : (state.timeFront === 'oldest' ? 'old' : 'new');
+      view.morph = { from: { v: fromV, near: near }, t0: performance.now() };
+      view.drag = { yaw: 0, pitch: 0 };
+      kick();
+    },
+    clickCrumb: function (depth) {
+      if (!mounted) { return; }
+      goTo((view.route !== null ? view.route.newPath : view.path).slice(0, depth));
+    },
+    focusAlbum: function (albumId) {
+      if (!mounted || D === null) { return; }
+      const it = D.items.find(function (x) { return x.a.id === albumId; });
+      if (it !== undefined) { goTo(albumPath(it)); }
+    },
+    back: back,
+    depthNow: depthNow
+  };
+})();
+
 const RENDER = {
   browse: function (node) {
-    const views = { art: state.grid.on ? viewGrid : viewArt, time: viewTime, groups: viewGroups, people: viewPeople, lists: viewLists };
+    const views = { art: state.grid.on ? viewGrid : viewArt, time: viewTime, groups: viewGroups, people: viewPeople, lists: viewLists, starfield: viewStarfield };
     assert(views[state.mode] !== undefined, 'mode ' + state.mode);
-    /* the corner: in the art lens the grid size (it turns the grid on when moved in the cover flow) and the switch between grid and cover flow; fullscreen in every lens */
+    /* the corner: in the art lens the grid size (it turns the grid on when moved in the cover flow) and the switch between grid and cover flow; in the starfield lens the three perspectives (Tilted map, Time tunnel, Galaxy); fullscreen in every lens */
     let corner = '<div class="corner">';
     let head = '';
     if (state.mode === 'art') {
@@ -1343,6 +3511,12 @@ const RENDER = {
       const o = state.order;
       head = '<button class="edbtn obtn" title="Sort by ' + ORDER_KEYS[o.sort].label.toLowerCase() + (o.desc ? ', falling' : ', rising') + (o.group === null ? '' : ', in groups by ' + ORDER_KEYS[o.group].label.toLowerCase()) + '"' + attr('orderMenu', {}) + '>' + icon('quad', '') + icon('chev', 'chev') + '</button>'
         + (state.orderMenu ? orderMenuHtml() : '');
+    } else if (state.mode === 'starfield') {
+      const sv = state.starfield.variant;
+      corner += '<button class="cbtn' + (sv === 'A' ? ' on' : '') + '" title="Tilted map"' + attr('sfVariant', { v: 'A' }) + '>' + icon('map', '') + '</button>';
+      corner += '<button class="cbtn' + (sv === 'B' ? ' on' : '') + '" title="Time tunnel"' + attr('sfVariant', { v: 'B' }) + '>' + icon('tunnel', '') + '</button>';
+      corner += '<button class="cbtn' + (sv === 'C' ? ' on' : '') + '" title="Galaxy (oldest at the centre)"' + attr('sfVariant', { v: 'C' }) + '>' + icon('galaxy', '') + '</button>';
+      head = '<div class="sf-crumbs" id="sf-crumbs"></div>';
     }
     corner += fullButton(node) + '</div>';
     return { head: head, body: views[state.mode](lensList()) + corner };
@@ -1549,6 +3723,7 @@ function render() {
   main.classList.toggle('hasfull', state.full !== null);
   if (!fullBrowser()) { rise = false; riseShown = false; }   /* the album panel rises only in the fullscreen browser */
   main.innerHTML = nodeHtml(state.layout, null);
+  if (state.mode === 'starfield') { SF.mount(); } else { SF.unmount(); }
   scrollsRestored = false;
   fillVlists();   /* lists get their size here, before their scroll position can be put back */
   main.querySelectorAll('[data-scroll]').forEach(function (el) {
@@ -2190,6 +4365,13 @@ const ACTIONS = {
   stToggle: function () { openSettings(!settingsOpen); $('dg').hidden = true; },
   /* the People lens chosen again while it shows one person goes back to everyone */
   mode: function (d) { if (d.mode === 'people' && state.mode === 'people') { ACTIONS.unfocus(); } state.mode = d.mode; },
+  sfVariant: function (d) {
+    assert(['A', 'B', 'C'].includes(d.v), 'starfield variant ' + d.v);
+    const prev = state.starfield.variant;
+    state.starfield.variant = d.v;
+    if (prev !== d.v && SF.onVariant) { SF.onVariant(prev, d.v); }
+  },
+  sfCrumb: function (d) { SF.clickCrumb(Number(d.depth)); },
   /* In the People lens a person from the Artists list is shown as that person's focus view (until 0.3.0 the focus stayed
      on the first person opened while the filter changed underneath, Coucou 2026-11-25); taking the filter off goes back
      to everyone. */
@@ -2348,6 +4530,7 @@ function scrollToShow(el) {
 }
 function showPlaying() {
   const c = current();
+  if (state.mode === 'starfield') { SF.focusAlbum(c.album.id); }
   if (state.mode === 'lists') {
     const n = tableRows(lensList()).findIndex(function (r) { return r[0].id === c.album.id && r[1] === c.q.idx; });
     assert(n !== -1, 'the playing track is in the track table');
@@ -2371,6 +4554,7 @@ $('main').addEventListener('contextmenu', function (e) {
     const n = state.qsel.length;
     items = '<button data-a="removeSelected" title="Take the selected tracks out of the playlist (Delete)">' + (n === 1 ? 'Remove' : 'Remove ' + n + ' tracks') + '</button>';
   } else if (e.target.closest('.area') !== null && e.target.closest('.area').classList.contains('ed-browse')) {   /* not over the album panel risen in it */
+    if (state.mode === 'starfield' && e.target.closest('.sf-wrap') !== null && SF.back()) { e.preventDefault(); return; }
     items = '<button data-a="goPlaying" title="Show and select the album that is playing, with its song">Go to what\'s playing</button>';
   } else { return; }
   e.preventDefault();
@@ -2507,6 +4691,7 @@ document.addEventListener('keydown', function (e) {
   if (e.code === 'Escape' && state.full !== null) { e.preventDefault(); state.full = null; render(); return; }
   if (e.code === 'Escape' && state.mode === 'people' && state.focus !== null) { e.preventDefault(); ACTIONS.unfocus(); render(); return; }
   if (e.target.tagName === 'INPUT') { return; }
+  if (state.mode === 'starfield' && (e.code === 'Escape' || e.code === 'Backspace') && SF.back()) { e.preventDefault(); return; }
   if (e.code === 'Delete' && state.qsel.length > 0) { e.preventDefault(); $('ctx').hidden = true; removeEntries(state.qsel.slice()); render(); return; }
   if (e.code === 'Space') { e.preventDefault(); ACTIONS.toggle(); render(); return; }
   if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); stepRecord(e.code === 'ArrowRight' ? 1 : -1); return; }
