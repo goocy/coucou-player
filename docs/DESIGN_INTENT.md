@@ -44,14 +44,14 @@ The visual foundation comes from four initial images:
 - **Working name Vortex and top-bar animation:** Coucou proposed the name **Vortex** and created [Vortex icon 003da](concept/17-vortex-icon-003da.webp) (a white double-note spiral). Because Windows taskbar icons cannot animate, the animated vortex sits in the top-bar corner and spins while music plays, coasting loosely to a stop on pause.
 - **Parametric 3D player bar and GPU shaders:** [Player case 3D concept](concept/18-player-case-3d-concept.webp) and [Player case depth profile](concept/19-player-case-depth-blender.webp) show a translucent, rounded player bar with a circular play/pause button flanked by curved oval transport buttons, aimed at real-time GPU shaders driven by each album's colours over an editable blue or purple circuit-board backdrop (never ceramic).
 - **Custom 3D lens icons:** Iterations in [Flat lens icons](concept/22-lens-icons-flat.webp), [3D lens icons preview](concept/23-lens-icons-3d-preview.webp), and [Groups icon preview](concept/24-lens-icons-groups-preview.webp) refine the five lens symbols while keeping the colours tied to the active album palette; for the People icon, Coucou is considering a toned-down take on classic MSN Messenger avatars.
-- **Mood fonts:** [Emotion fonts sheet](concept/20-emotion-fonts.webp) maps seven moods from a music-emotion study (PMC3138530) to free typefaces, applied as a display flourish with aligned baselines and x-heights:
-  - **Aggressive:** Grenze Gotisch
-  - **Complex:** Eczar
-  - **Inspiring:** BioRhyme
-  - **Intelligent:** Space Mono
-  - **Relaxing:** Lato Thin (light weight)
-  - **Romantic:** Fraunces Bold
-  - **Sad:** Cormorant
+- **Mood fonts:** [Emotion fonts sheet](concept/20-emotion-fonts.webp) and the [Mood fonts study](studies/261126%20Mood%20fonts.html) map seven moods from a music-emotion study (PMC3138530) to bundled free typefaces (`ui/fonts/`), applied as a display flourish with aligned baselines and x-height-matched sizes:
+  - **Aggressive:** Grenze Gotisch 700
+  - **Complex:** Eczar 500
+  - **Inspiring:** Cinzel 400
+  - **Intelligent:** IBM Plex Mono 400
+  - **Relaxing:** Lato 300
+  - **Romantic:** Fraunces 700
+  - **Sad:** EB Garamond 400
 
 ## Starfield and Galaxy exploration vision (2026-11-25 to 2026-11-27)
 

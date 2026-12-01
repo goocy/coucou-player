@@ -1,0 +1,1780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Browsing study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;700&family=Ubuntu:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bar: #5b4680; --side: #47366a; --deep: #3a2868; --line: #2c2148; --tile: #2a2140; --ink: #2a1f45;
+  --text: #d9cdf0; --dim: #9d8cc0; --lime: #7da022; --lime-hi: #9cc52c; --green: #5f8730; --mag: #c0288f;
+  --display: "Grenze Gotisch", Georgia, serif;
+  --ease: cubic-bezier(.2, .75, .25, 1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #241b3a; color: var(--text);
+  font: 300 14px/1.35 Ubuntu, "Segoe UI", Arial, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+textarea { font: inherit; }
+svg { display: block; }
+
+/* page header */
+#top { background: var(--bar); display: flex; align-items: center; gap: 18px; padding: 8px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); position: relative; z-index: 20; }
+#top h1 { margin: 0; font: 500 26px var(--display); white-space: nowrap; }
+#top h1 small { font: 300 12px Ubuntu, sans-serif; color: var(--dim); margin-left: 8px; }
+#tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { padding: 6px 14px; border-radius: 8px; background: rgba(0,0,0,.15); color: var(--dim); white-space: nowrap; }
+.tab b { color: var(--lime-hi); margin-right: 6px; font-weight: 500; }
+.tab:hover { color: var(--text); }
+.tab.on { background: var(--tile); color: var(--text); box-shadow: 0 0 0 1px var(--lime) inset; }
+.copybtn { background: var(--lime); color: #14101f; font-weight: 500; padding: 7px 16px; border-radius: 8px; white-space: nowrap; }
+.copybtn:hover { background: var(--lime-hi); }
+#top .copybtn { margin-left: auto; }
+.keepnote { font-size: 12px; color: var(--dim); }
+.keepnote button { color: var(--dim); text-decoration: underline; margin-left: 6px; }
+.keepnote button:hover { color: var(--text); }
+.keepnote.bad { color: #ff9ab0; }
+#toast { position: fixed; right: 18px; top: 58px; z-index: 50; background: #211a36; border: 1px solid var(--lime); color: var(--text); padding: 8px 14px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: opacity .3s, transform .3s; }
+#toast.gone { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+#copyfail { position: fixed; inset: 60px 20% auto; z-index: 60; background: #211a36; border: 1px solid #ff9ab0; border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+#copyfail[hidden] { display: none; }
+#copyfail textarea { width: 100%; height: 50vh; color: var(--text); background: #15102a; border: 1px solid #3a2f58; border-radius: 6px; }
+#copyfail button { color: var(--lime-hi); margin-top: 6px; }
+
+/* sections */
+.sec { display: grid; grid-template-columns: minmax(0, 1fr) 390px; min-height: 0; height: 100%; }
+.sec[hidden] { display: none; }
+.stagecol { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; min-width: 0; min-height: 0; }
+.vbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.vtab { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.15); color: var(--dim); flex: 1 1 200px; max-width: 360px; }
+.vtab b { color: var(--lime-hi); font-weight: 500; margin-right: 4px; }
+.vtab span { color: var(--text); font-weight: 400; }
+.vtab small { display: block; font-size: 12px; margin-top: 2px; }
+.vtab:hover { background: rgba(0,0,0,.25); }
+.vtab.on { background: var(--tile); box-shadow: 0 0 0 1px var(--lime) inset; }
+.vnote { align-self: center; color: var(--dim); flex: 1 1 300px; }
+.replay { align-self: center; color: var(--lime-hi); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; white-space: nowrap; }
+.replay:hover { background: rgba(0,0,0,.2); }
+.narr { min-height: 24px; display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
+.narr::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lime-hi); flex: none; }
+.narr.fresh { animation: narr .5s; }
+@keyframes narr { from { opacity: 0; transform: translateY(-4px); } }
+.stage { position: relative; flex: 1; min-height: 520px; }
+.qpanel { background: var(--side); border-left: 1px solid var(--line); overflow: auto; padding: 14px 18px 30px; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.qpanel h2 { font: 500 28px/1.1 var(--display); margin: 2px 0 8px; color: #f1e9ff; }
+.qpanel .intro { margin: 0 0 6px; }
+.qpanel .intro.dim { color: var(--dim); font-size: 13px; }
+.q { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.14); border: 1px solid transparent; }
+.q.flash { animation: flash 1.4s; }
+@keyframes flash { 30% { border-color: var(--lime-hi); box-shadow: 0 0 14px rgba(156,197,44,.35); } }
+.qt { margin: 0 0 8px; font-weight: 400; color: #efe6ff; }
+.show { display: flex; margin: 0 0 10px; }
+.show .lab { color: var(--dim); font-size: 12px; margin-right: 8px; align-self: center; }
+.show button { padding: 4px 10px; border: 1px solid var(--line); background: rgba(0,0,0,.15); color: var(--dim); font-size: 13px; }
+.show button:nth-of-type(1) { border-radius: 6px 0 0 6px; }
+.show button:nth-of-type(2) { border-radius: 0 6px 6px 0; border-left: 0; }
+.show button.on { background: var(--tile); color: var(--lime-hi); }
+.opts { display: flex; flex-direction: column; gap: 5px; }
+.opt { padding: 6px 10px 6px 30px; border-radius: 7px; background: var(--tile); position: relative; }
+.opt::before { content: ""; position: absolute; left: 10px; top: 50%; width: 12px; height: 12px; margin-top: -7px; border-radius: 50%; border: 1px solid var(--dim); }
+.opt:hover { background: #1d1630; }
+.opt.on { color: var(--lime-hi); box-shadow: 0 0 0 1px var(--lime) inset; }
+.opt.on::before { background: var(--lime-hi); border-color: var(--lime-hi); }
+.q textarea { width: 100%; margin-top: 8px; min-height: 46px; resize: vertical; color: var(--text); background: #1d1630; border: 1px solid #3a2f58; border-radius: 6px; padding: 6px 8px; }
+.qfoot { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+@media (max-width: 1200px) {
+  body { overflow: auto; display: block; }
+  .sec { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .stage { flex: none; height: 640px; }
+  .qpanel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+}
+
+/* ---------- the mini player, after version 0.3.0 ---------- */
+.app { position: absolute; inset: 0; container-type: inline-size; display: grid; grid-template-rows: 50px minmax(0, 1fr); background: var(--side); color: var(--text);
+  border-radius: 10px; overflow: hidden; border: 1px solid #120d22; box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: background-color .6s; user-select: none; }
+.app .area, .app .atop { transition: background-color .6s, border-color .6s, color .6s; }
+.atop { background: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 12px; min-width: 0; position: relative; z-index: 7; }
+.lenses { display: flex; gap: 4px; margin-left: 2%; flex: none; }
+.lens { position: relative; width: 36px; height: 36px; display: grid; place-items: center; color: var(--lime); border-radius: 8px; opacity: .6; }
+.lens svg { width: 26px; height: 26px; }
+.lens.on { opacity: 1; }
+.lens.on::after { content: ""; position: absolute; bottom: -8px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-bottom-color: var(--tile); }
+.app svg .alt { fill: var(--mag); stroke: var(--mag); }
+.lname { font: 22px var(--display); min-width: 64px; flex: none; }
+.chipslot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.fsearch { flex: 0 1 170px; min-width: 80px; background: var(--tile); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px; color: var(--dim); white-space: nowrap; overflow: hidden; font-size: 13px; }
+.gear { color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; flex: none; }
+.amain { display: grid; grid-template-columns: 180px minmax(0, 1fr) 200px; gap: 5px; padding: 5px; min-height: 0; }
+.aleft { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; min-height: 0; }
+.aright { display: flex; min-height: 0; }
+@container (max-width: 1100px) { .amain { grid-template-columns: 160px minmax(0, 1fr); } .aright, .fsearch { display: none; } }
+.aright .area { flex: 1; }
+.area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--side); }
+.ahead { display: flex; align-items: center; gap: 10px; padding: 5px 8px 3px; flex: none; white-space: nowrap; overflow: hidden; min-height: 36px; }
+.ahead .ttl { font-size: 18px; color: var(--dim); }
+.edbtn { flex: none; display: inline-flex; align-items: center; gap: 2px; background: #2b2a2a; color: var(--lime); border-radius: 7px; padding: 4px 5px; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset; }
+.edbtn svg { width: 17px; height: 17px; }
+.edbtn svg.chev { width: 10px; height: 10px; }
+button.edbtn:hover, .sortbtn.on { background: #1c1b1b; color: var(--lime-hi); }
+.list { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 0 5px 6px; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.li { display: flex; align-items: center; gap: 7px; width: 100%; padding: 3px 5px; border-radius: 5px; font-size: 13px; min-width: 0; }
+.li:hover { background: rgba(0,0,0,.2); }
+.li.sel { background: var(--tile); color: var(--lime-hi); }
+.li .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li small { color: var(--dim); flex: none; }
+.ava { flex: none; display: grid; place-items: center; font-weight: 500; color: #fff; background: hsl(var(--h) 40% 40%); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; }
+.li .ava { width: 22px; height: 22px; font-size: 9px; border-radius: 5px; }
+.li .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; background: hsl(var(--h) 45% 50%); }
+.li img.mini { width: 26px; height: 26px; flex: none; }
+
+.acenter { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 156px; gap: 6px; min-height: 0; min-width: 0; }
+.browse { background: #171228 var(--galaxy) center / cover; }
+.grid, .people { position: absolute; inset: 0; }
+/* the covers sit in .gin, which clips them, so covers leaving the view never make the grid scroll */
+.gin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; }
+.app.scrolls .grid { right: 58px; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.people-lens .grid, .people-lens .ruler, .people-lens .sortbtn, .people-lens .prism { display: none; }
+.app:not(.people-lens) .people { display: none; }
+.gc { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; box-shadow: 0 3px 10px rgba(0,0,0,.5); cursor: pointer; transition: transform .65s var(--ease), opacity .45s; }
+.gc:hover { filter: brightness(1.18); }
+.gc.gone { opacity: 0; pointer-events: none; }
+.selbox { position: absolute; left: 0; top: 0; width: 10px; height: 10px; outline: 3px solid var(--lime-hi); box-shadow: 0 0 18px rgba(156,197,44,.45); pointer-events: none;
+  transition: transform .65s var(--ease), width .65s var(--ease), height .65s var(--ease), opacity .3s; }
+.selbox.gone { opacity: 0; }
+.ghdr { position: absolute; left: 0; top: 0; height: 15px; border-top: 1px solid #b0309a; pointer-events: none; transition: transform .65s var(--ease), width .65s var(--ease), opacity .4s; }
+.ghdr span { position: absolute; left: 0; top: -9px; background: #1b1430; color: #e06fd0; font-size: 11px; padding: 0 5px; border-radius: 3px; }
+.ghdr.gone { opacity: 0; }
+.emptymsg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: var(--dim); font-size: 15px; transition: opacity .4s; pointer-events: none; }
+.emptymsg.gone { opacity: 0; }
+.ruler { position: absolute; right: 0; top: 46px; bottom: 8px; width: 56px; z-index: 5; display: flex; flex-direction: column; padding: 4px 0; }
+.ruler button { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: #cfc6e2; padding-right: 2px; }
+.ruler button::after { content: ""; width: 14px; height: 1px; background: #8f84a8; flex: none; transition: width .3s; }
+.ruler button:hover, .ruler button.sel { color: var(--lime-hi); font-weight: 500; }
+.ruler button.sel::after, .ruler button:hover::after { background: var(--lime-hi); height: 2px; width: 22px; }
+.bhead { position: absolute; top: 6px; left: 8px; right: 62px; z-index: 6; display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.people-lens .bhead { right: 8px; }
+.bslot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.lslot { position: absolute; left: 0; top: 0; bottom: 0; z-index: 5; }
+.botslot { position: absolute; left: 0; right: 58px; bottom: 0; z-index: 5; transition: left .55s var(--ease); }
+
+.sortpanel { position: absolute; left: 52px; top: 42px; z-index: 9; width: 250px; background: #211a36; border: 1px solid #100b1e; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 8px 10px;
+  transform-origin: 0 0; transform: scale(.85); opacity: 0; pointer-events: none; transition: transform .25s var(--ease), opacity .2s; }
+.sortpanel.open { transform: none; opacity: 1; pointer-events: auto; }
+.sp-head, .sp-row { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; }
+.sp-head { grid-template-columns: 1fr 1fr; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; color: var(--dim); border-bottom: 1px solid #3a2f58; padding-bottom: 4px; margin-bottom: 4px; }
+.sp-head span:last-child { text-align: right; }
+.sp-row { padding: 2px 0; }
+.sp-row span { font-size: 14px; text-align: center; }
+.sp-box { width: 18px; height: 18px; border: 1px solid var(--dim); border-radius: 4px; display: grid; place-items: center; font-size: 12px; color: #14101f; font-style: normal; }
+.sp-box.on { background: var(--lime-hi); border-color: var(--lime-hi); }
+.sp-box.on::after { content: "✓"; }
+.sp-row .sp-box:last-child { justify-self: end; }
+.sp-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #3a2f58; margin-top: 4px; padding-top: 6px; }
+.sp-foot button { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.sp-foot button:last-child { justify-content: flex-end; }
+.sp-note { font-size: 11px; color: var(--dim); margin-top: 6px; }
+
+.album { background: var(--green); color: var(--ink); border-color: var(--lime-hi); }
+.album::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 1; background: linear-gradient(90deg, #c9d43a, #54b04a, #2f8fd0, #6a4fd6, #b0309a, #c0288f); }
+.album .ttl { font: 700 24px var(--display); color: var(--ink); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.album .art { font: 22px var(--display); color: color-mix(in srgb, var(--ink) 45%, var(--green)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.album .yr { margin-left: auto; font-size: 20px; padding-right: 6px; }
+.album .edbtn { color: var(--lime-hi); }
+.albody { display: flex; gap: 18px; padding: 2px 12px 8px 14px; min-height: 0; flex: 1; }
+.albody img { width: 104px; height: 104px; flex: none; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.tracks { flex: 1; min-width: 0; column-width: 230px; column-gap: 22px; font-size: 14px; overflow: hidden; }
+.trk { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; padding: 1px 6px; border-radius: 4px; break-inside: avoid; }
+.trk .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trk small { opacity: .7; }
+.trk .d { font-variant-numeric: tabular-nums; opacity: .75; }
+.prism { position: absolute; width: 60px; height: 34px; z-index: 8; pointer-events: none; transition: left .65s var(--ease), opacity .3s; }
+.prism.gone { opacity: 0; }
+
+/* A: chips */
+.cgroup { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,.18); border-radius: 16px; padding: 3px 4px 3px 8px; white-space: nowrap; }
+.ki { width: 14px; height: 14px; color: var(--lime); flex: none; }
+.chip { display: inline-flex; align-items: center; gap: 3px; background: var(--tile); color: var(--lime-hi); border-radius: 12px; padding: 2px 3px 2px 10px; white-space: nowrap; }
+.chip.new, .pill.new { animation: pop .45s var(--ease); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.cx { color: var(--dim); width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; flex: none; }
+.cx:hover { background: rgba(255,255,255,.12); color: var(--text); }
+.or { font-style: normal; color: var(--dim); font-size: 12px; }
+.and { font-style: normal; color: var(--text); font-weight: 500; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
+.clearall { color: var(--dim); font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; white-space: nowrap; }
+.clearall:hover { color: var(--text); }
+.cnt { color: var(--dim); font-size: 12px; white-space: nowrap; margin-left: auto; padding-left: 6px; }
+.hint { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* B: filter panel */
+.fbtn { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 14px; background: var(--tile); color: var(--lime-hi); white-space: nowrap; flex: none; }
+.fbtn svg { width: 15px; height: 15px; }
+.fbtn.on { box-shadow: 0 0 0 1px var(--lime-hi) inset; }
+.fsum { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; min-width: 0; }
+.fpanel { position: absolute; left: 0; top: 0; bottom: 0; width: 228px; background: rgba(28,21,48,.95); border-right: 1px solid var(--line); padding: 44px 10px 10px; overflow: auto;
+  transform: translateX(-105%); transition: transform .55s var(--ease); scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.fpanel.open { transform: none; }
+.fp-h { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 10px 0 4px; }
+.fp-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 2px 4px; border-radius: 4px; font-size: 13px; }
+.fp-row:hover { background: rgba(255,255,255,.06); }
+.fp-row .box { width: 14px; height: 14px; border: 1px solid var(--dim); border-radius: 3px; flex: none; display: grid; place-items: center; font-size: 10px; color: #14101f; font-style: normal; }
+.fp-row .box.on { background: var(--lime-hi); border-color: var(--lime-hi); }
+.fp-row .box.on::after { content: "✓"; }
+.fp-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-row small { color: var(--dim); }
+.fp-row.zero { opacity: .4; }
+.fp-note { font-size: 12px; color: var(--dim); margin: 10px 0 0; }
+
+/* C: sentence */
+.sentence { background: rgba(16,11,28,.65); border-radius: 10px; padding: 4px 12px; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.sentence .w { color: var(--text); }
+.sentence .n { color: var(--dim); font-size: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; background: var(--tile); color: var(--lime-hi); border-radius: 12px; padding: 1px 8px; font-weight: 400; }
+.pill i { font-style: normal; color: var(--dim); font-size: 11px; }
+.pill:hover i { color: var(--text); }
+.pill .ki { width: 13px; height: 13px; }
+
+/* D: his proposal of 27 November */
+.dfbtn { display: inline-flex; align-items: stretch; flex: none; border: 1px solid var(--lime); border-radius: 14px; color: var(--lime-hi); overflow: hidden; transition: background-color .3s, color .3s; }
+.dfbtn button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; white-space: nowrap; }
+.dfbtn button:hover { background: rgba(255,255,255,.1); }
+.dfbtn svg { width: 15px; height: 15px; }
+.dfbtn .darr { padding: 4px 8px; border-left: 1px solid var(--lime); }
+.dfbtn .darr svg { width: 10px; height: 10px; transform: rotate(-90deg); transition: transform .35s var(--ease); }
+.dfbtn .darr.open svg { transform: rotate(90deg); }
+.dfbtn.on { background: var(--lime); color: #14101f; }
+.dfbtn.on .darr { border-left-color: rgba(20,16,31,.35); }
+.dhbtn { display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 3px 7px; border: 1px solid var(--lime); border-radius: 14px; color: var(--lime-hi); transition: background-color .3s, color .3s; }
+.dhbtn:hover { background: rgba(255,255,255,.1); }
+.dhbtn svg { width: 17px; height: 17px; }
+.dhbtn svg.chev { width: 10px; height: 10px; transform: rotate(180deg); transition: transform .35s var(--ease); }
+.dhbtn.open { background: var(--lime); color: #14101f; }
+.dhbtn.open svg.chev { transform: none; }
+.dhist { transform: translateY(105%); transition: transform .5s var(--ease); }
+.dhist.open { transform: none; }
+
+/* going back A: trail */
+.crumbs { display: flex; align-items: center; gap: 2px; background: rgba(16,11,28,.65); border-radius: 18px; padding: 3px; overflow: hidden; min-width: 0; }
+.crumb { display: inline-flex; align-items: center; border-radius: 15px; background: rgba(255,255,255,.08); white-space: nowrap; max-width: 230px; overflow: hidden; flex: none; transition: max-width .3s, opacity .3s; }
+.crumb > button:first-child { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px 3px 10px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.crumb > button:first-child span { overflow: hidden; text-overflow: ellipsis; }
+.crumb.root > button:first-child { padding-right: 10px; }
+.crumb svg { width: 14px; height: 14px; flex: none; }
+.crumb.cur { background: var(--lime); color: #14101f; }
+.crumb.cur svg .alt { fill: #14101f; stroke: #14101f; }
+.crumb:not(.cur):hover { background: rgba(255,255,255,.16); }
+.crumb .cx { margin-right: 3px; }
+.crumb.cur .cx { color: #14101f; }
+.crumb.new { animation: crumbin .5s var(--ease); }
+@keyframes crumbin { from { opacity: 0; transform: translateX(16px); } }
+.crumb.out { max-width: 0; opacity: 0; }
+.sep { color: var(--dim); padding: 0 2px; flex: none; }
+.sep.out { display: none; }
+
+/* going back B: history */
+.navb { display: inline-flex; gap: 3px; flex: none; }
+.navb button { width: 32px; height: 30px; border-radius: 7px; background: rgba(16,11,28,.65); color: var(--lime-hi); display: grid; place-items: center; font-size: 14px; }
+.navb button:hover { background: rgba(16,11,28,.9); }
+.navb button:disabled { color: #6b5a92; cursor: default; }
+.hpos { color: var(--dim); font-size: 12px; background: rgba(16,11,28,.65); padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+.hstrip { display: flex; gap: 8px; padding: 10px 10px 6px; overflow-x: auto; background: linear-gradient(transparent, rgba(16,11,28,.9) 25%); scrollbar-width: thin; scrollbar-color: var(--bar) transparent; align-items: flex-end; height: 88px; }
+.snap { flex: none; width: 92px; display: flex; flex-direction: column; gap: 2px; opacity: .8; transition: opacity .3s, transform .3s; }
+.snap canvas { width: 92px; height: 52px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); display: block; }
+.snap small { font-size: 10px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snap.cur { opacity: 1; transform: translateY(-3px); }
+.snap.cur canvas { border: 2px solid var(--lime-hi); box-shadow: 0 0 12px rgba(156,197,44,.5); }
+.snap.fwd { opacity: .4; }
+.snap.new { animation: crumbin .5s var(--ease); }
+
+/* going back C: zoom levels */
+.zoom { position: absolute; left: 8px; top: 46px; bottom: 10px; width: 126px; display: flex; flex-direction: column; gap: 6px; background: rgba(16,11,28,.65); border-radius: 10px; padding: 8px 6px; }
+.zbtn { height: 30px; border-radius: 7px; background: var(--tile); color: var(--lime-hi); font-size: 18px; text-align: center; flex: none; }
+.zbtn:hover { background: #1d1630; }
+.zbtn:disabled { color: #6b5a92; cursor: default; }
+.ztrack { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+.ztrack::before { content: ""; position: absolute; left: 11px; top: 10px; bottom: 10px; width: 2px; background: #5d4d84; }
+.zstops { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.zstop { position: relative; display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 4px 0; color: var(--text); min-width: 0; width: 100%; }
+.zstop i { width: 12px; height: 12px; border-radius: 50%; background: #5d4d84; border: 2px solid #171228; flex: none; position: relative; z-index: 1; margin-left: 6px; }
+.zstop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zstop.ahead { color: #6b5a92; }
+.zstop.cur { color: var(--lime-hi); font-weight: 500; }
+.zknob { position: absolute; left: 1px; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--lime-hi); box-shadow: 0 0 10px rgba(156,197,44,.6); transition: transform .5s var(--ease); pointer-events: none; z-index: 2; }
+.zoom small { color: var(--dim); font-size: 10px; text-align: center; }
+
+/* people lens */
+.pscroll { position: absolute; inset: 0; overflow: auto; padding: 48px 12px 12px; transition: opacity .5s, transform .6s var(--ease); scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.pscroll.away { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.pinner { position: relative; }
+.pcard { position: absolute; left: 0; top: 0; height: 54px; display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; background: rgba(0,0,0,.3); min-width: 0;
+  transition: transform .65s var(--ease), opacity .45s, width .65s var(--ease); }
+.pcard:hover { background: rgba(0,0,0,.48); }
+.pcard.gone { opacity: 0; pointer-events: none; }
+.pcard .pt { min-width: 0; }
+.pcard b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard small { display: block; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pava { width: 40px; height: 40px; flex: none; perspective: 400px; display: block; }
+.flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s var(--ease); transition-delay: calc(var(--i) * 25ms); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 6px; overflow: hidden; }
+.face.fi { display: grid; place-items: center; font-weight: 500; color: #fff; background: hsl(var(--h) 40% 40%); border: 1px solid rgba(255,255,255,.25); }
+.face.fc { transform: rotateY(180deg); }
+.face.fc img { width: 100%; height: 100%; display: block; }
+.covers .flip { transform: rotateY(180deg); }
+.focus { position: absolute; inset: 0; transition: opacity .3s; }
+.focus.fading { opacity: 0; }
+.fscroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+.finner { position: relative; }
+.fit { position: absolute; left: 0; top: 0; width: 62px; text-align: center; z-index: 1; transition: transform .7s var(--ease), opacity .45s; }
+.fit img { display: block; width: 62px; height: 62px; outline: 2px solid #b8962e; }
+.fit:hover img { outline-color: #fff; }
+.fit small { display: block; font-size: 10px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 3px; }
+.fit small em { font-style: normal; color: #e06fd0; }
+.fit.pre { opacity: 0; }
+.fit.sel img { outline: 3px solid #fff; }
+.frl { position: absolute; left: 0; top: 0; height: 1px; background: #b0309a; transition: transform .7s var(--ease), width .7s, opacity .45s; }
+.frl span { position: absolute; right: 0; top: -9px; background: #1b1430; color: #e06fd0; font-size: 12px; padding: 0 5px; border-radius: 3px; }
+.frl.gone { opacity: 0; }
+.fcard { position: absolute; left: 50%; width: 176px; margin-left: -88px; z-index: 4; background: var(--tile); border: 3px solid #fff; border-radius: 10px; padding: 10px; text-align: center; box-shadow: 0 6px 22px rgba(0,0,0,.6); transform-origin: 0 0; }
+.fcard .pava { width: 64px; height: 64px; margin: 0 auto 6px; }
+.fcard .face.fi { font-size: 22px; }
+.fcard b { display: block; font-weight: 500; }
+.fcard small { display: block; color: var(--dim); }
+.fcard button { color: var(--dim); margin-top: 4px; }
+.fcard button:hover { color: var(--text); }
+.fside { position: absolute; top: 48px; width: 132px; display: flex; flex-direction: column; gap: 10px; z-index: 3; transition: opacity .4s; }
+.fside.l { left: 10px; }
+.fside.r { right: 10px; }
+.fsh { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); text-align: center; }
+.fsp { border: 2px solid #fff; border-radius: 8px; padding: 6px; text-align: center; background: rgba(0,0,0,.4); display: block; width: 100%; }
+.fsp:hover { background: rgba(0,0,0,.6); }
+.fsp b { display: block; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsp small { display: block; color: var(--dim); font-size: 11px; }
+.fsp.empty { border: 2px dashed rgba(255,255,255,.3); background: none; color: rgba(255,255,255,.4); cursor: default; min-height: 54px; display: grid; place-items: center; }
+.fsp.in { animation: slideL .6s var(--ease) backwards; }
+.fside.r .fsp.in { animation-name: slideR; }
+@keyframes slideL { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes slideR { from { opacity: 0; transform: translateX(40px); } }
+
+/* the demo pointer */
+#cursor { position: fixed; left: -40px; top: -40px; z-index: 1000; pointer-events: none; transition: left .7s var(--ease), top .7s var(--ease), opacity .3s; opacity: 0; }
+#cursor.on { opacity: 1; }
+#cursor svg { width: 26px; height: 26px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); transition: transform .12s; transform-origin: 2px 2px; }
+#cursor.down svg { transform: scale(.8); }
+#cursor .key { position: absolute; left: 22px; top: 22px; background: #fff; color: #14101f; font-size: 11px; font-weight: 500; border-radius: 4px; padding: 1px 5px; opacity: 0; transition: opacity .2s; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+#cursor.ctrl .key { opacity: 1; }
+.ripple { position: fixed; z-index: 999; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--lime-hi); pointer-events: none; animation: ripple .6s forwards; }
+@keyframes ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <h1>Browsing <small>design study, invented library</small></h1>
+  <nav id="tabs">
+    <button class="tab on" data-sec="1"><b>1</b>Several filters</button>
+    <button class="tab" data-sec="2"><b>2</b>Going back</button>
+    <button class="tab" data-sec="3"><b>3</b>People lens</button>
+  </nav>
+  <button class="copybtn" data-copy="1">Copy my answers</button>
+</header>
+<main id="secs">
+  <section class="sec" id="sec1"><div class="stagecol"><div class="vbar"></div><div class="narr"></div><div class="stage"></div></div><aside class="qpanel"></aside></section>
+  <section class="sec" id="sec2" hidden><div class="stagecol"><div class="vbar"></div><div class="narr"></div><div class="stage"></div></div><aside class="qpanel"></aside></section>
+  <section class="sec" id="sec3" hidden><div class="stagecol"><div class="vbar"></div><div class="narr"></div><div class="stage"></div></div><aside class="qpanel"></aside></section>
+</main>
+<div id="toast" class="gone"></div>
+<div id="copyfail" hidden><p id="copyfail-msg"></p><textarea id="copyfail-text" readonly></textarea><button data-closefail="1">Close</button></div>
+<div id="cursor"><svg viewBox="0 0 24 24"><path d="M2 2L2 20L7 15.500L10.500 23L14 21.500L10.500 14L17 14Z" fill="#fff" stroke="#14101f" stroke-width="1.400" stroke-linejoin="round"/></svg><span class="key">Ctrl</span></div>
+<script>
+'use strict';
+/* ---------- helpers (from the earlier studies and the app) ---------- */
+function assert(cond, msg) { if (!cond) { throw new Error('Assertion failed: ' + msg); } }
+function $(id) { const el = document.getElementById(id); assert(el !== null, 'element #' + id); return el; }
+function esc(s) { assert(typeof s === 'string', 'esc needs a string'); return s.split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function pick(r, arr) { assert(arr.length > 0, 'pick from an empty list'); return arr[Math.floor(r() * arr.length)]; }
+function weighted(r, items, wf) {
+  assert(items.length > 0, 'weighted pick from an empty list');
+  const ws = items.map(wf);
+  let total = 0;
+  ws.forEach(function (w) { assert(w >= 0 && isFinite(w), 'weights are finite and not negative'); total += w; });
+  assert(total > 0, 'weighted pick needs a positive total');
+  let u = r() * total;
+  for (let i = 0; i < items.length; i++) { u -= ws[i]; if (u < 0) { return items[i]; } }
+  return items[items.length - 1];
+}
+function uniq(arr) { return arr.filter(function (x, i) { return arr.indexOf(x) === i; }); }
+function initials(name) { return name.split(' ').filter(function (w) { return w !== ''; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+function fmt(sec) { const r = sec % 60; return Math.floor(sec / 60) + ':' + (r < 10 ? '0' : '') + r; }
+function cmp(x, y) { return x < y ? -1 : x > y ? 1 : 0; }
+function decadeOf(a) { return String(Math.floor(a.year / 10) * 10); }
+
+/* ---------- invented library ---------- */
+const R = rng(20261126);
+const FIRST = ['Ada', 'Aki', 'Alma', 'Amara', 'Anouk', 'Bastien', 'Bea', 'Bruno', 'Calla', 'Cato', 'Celia', 'Dario', 'Delia', 'Desmond', 'Edda', 'Elio', 'Esme', 'Ezra', 'Faye', 'Femi',
+  'Gil', 'Greta', 'Hal', 'Hana', 'Ines', 'Ivo', 'Jonah', 'Juno', 'Kasimir', 'Kofi', 'Lark', 'Lena', 'Lior', 'Luz', 'Mags', 'Marlo', 'Mira', 'Nando', 'Nell', 'Noor',
+  'Odile', 'Otis', 'Pia', 'Quincy', 'Rafa', 'Rhea', 'Roscoe', 'Saul', 'Sela', 'Tam', 'Teo', 'Ula', 'Vida', 'Walt', 'Wren', 'Yara', 'Yusuf', 'Zelda', 'Zoltan', 'Ione'];
+const LAST = ['Abernathy', 'Albers', 'Amadi', 'Bellweather', 'Brannigan', 'Castellano', 'Corrigan', 'Dahl', 'Delacroix', 'Esposito', 'Falk', 'Ferreira', 'Gallo', 'Gruber', 'Halloran',
+  'Ibarra', 'Jansen', 'Kaminski', 'Kowal', 'Lindqvist', 'Lund', 'Marchetti', 'Mensah', 'Moreau', 'Nakamura', 'Novak', 'Obi', 'Okafor', 'Ortega', 'Pace', 'Quartey', 'Rasmussen',
+  'Reyes', 'Rocha', 'Sandoval', 'Sato', 'Silvestri', 'Szabo', 'Tanaka', 'Thorne', 'Ueda', 'Vance', 'Varga', 'Voss', 'Wexler', 'Whitlock', 'Yilmaz', 'Zamora', 'Abrams', 'Bloom',
+  'Crane', 'Dorsey', 'Ellery', 'Finch', 'Grady', 'Hollis', 'Ivers', 'Achterberg', 'Bramwell', 'Coyle'];
+const ADJ = ['Velvet', 'Hollow', 'Paper', 'Static', 'Golden', 'Silent', 'Electric', 'Crooked', 'Midnight', 'Lunar', 'Rusty', 'Northern', 'Tender', 'Wild', 'Copper', 'Glass', 'Violet', 'Distant', 'Burning', 'Sunken'];
+const NOUNS = ['Orchard', 'Engines', 'Lanterns', 'Owls', 'Harbour', 'Machines', 'Gardens', 'Satellites', 'Foxes', 'Rivers', 'Ghosts', 'Signals', 'Choir', 'Collective', 'Sound System', 'Brothers', 'Club', 'Union', 'Kids', 'Tapes'];
+const PRE = ['Lux', 'Vex', 'Nova', 'Dusk', 'Orbi', 'Ferro', 'Kilo', 'Mira', 'Halo', 'Zeph', 'Quill', 'Moth', 'Cinder', 'Lumo', 'Pylo', 'Sola', 'Taro', 'Brim'];
+const SUF = ['tone', 'drift', 'plex', 'wave', 'matic', 'form', 'line', 'ville', 'kid', 'ism', 'scape', 'grain'];
+const T1 = ['Night', 'Morning', 'Salt', 'Glass', 'River', 'Static', 'Ember', 'Orbit', 'Lantern', 'Velvet', 'Harbour', 'Silver', 'Paper', 'Iron', 'Cloud', 'Ash', 'Coral', 'Dust', 'Echo', 'Fern',
+  'Honey', 'Indigo', 'Juniper', 'Kite', 'Lemon', 'Moss', 'Neon', 'Opal', 'Pine', 'Quartz', 'Rain', 'Smoke', 'Tide', 'Umber', 'Vapour', 'Willow', 'Zinc'];
+const T2 = ['Songs', 'Variations', 'Dreams', 'Lines', 'Signals', 'Gardens', 'Machines', 'Suite', 'Sessions', 'Waves', 'Rooms', 'Letters', 'Hours', 'Mirrors', 'Voices', 'Fields', 'Dances', 'Prayers', 'Circuits'];
+
+/* genres as his file tags name them (the app's Genres list), with when they were busiest and their neighbours */
+const GENRE_DEF = [
+  ['Funk', 12, [[1965, 1985, 6], [1986, 2024, 2]], ['Disco', 'Soul', 'Jazz']],
+  ['Disco', 8, [[1974, 1986, 8], [1987, 2024, 1]], ['Funk', 'Soul', 'Pop']],
+  ['Soul', 9, [[1960, 1982, 5], [1983, 2024, 2]], ['Funk', 'Jazz', 'Pop']],
+  ['Jazz', 10, [[1955, 1980, 5], [1981, 2024, 2]], ['Funk', 'Soul', 'Latin']],
+  ['Hip-Hop', 8, [[1985, 2024, 1]], ['Funk', 'Soul', 'Electro']],
+  ['House', 7, [[1986, 2024, 1]], ['Disco', 'Techno', 'Electro']],
+  ['Techno', 6, [[1988, 2024, 1]], ['House', 'Electro', 'Ambient']],
+  ['Electro', 5, [[1982, 2024, 1]], ['Techno', 'Hip-Hop', 'House']],
+  ['Rock', 9, [[1965, 2024, 1]], ['Pop']],
+  ['Pop', 6, [[1960, 2024, 1]], ['Rock', 'Disco']],
+  ['Reggae', 5, [[1968, 1990, 3], [1991, 2024, 1]], ['Soul', 'Latin']],
+  ['Ambient', 4, [[1978, 2024, 1]], ['Techno', 'Classical']],
+  ['Latin', 4, [[1958, 2024, 1]], ['Jazz', 'Funk']],
+  ['Classical', 3, [[1955, 2024, 1]], ['Ambient', 'Jazz']]
+];
+const GENRES = GENRE_DEF.map(function (d) { return { name: d[0], artists: d[1], eras: d[2], near: d[3] }; });
+const GN = {};
+GENRES.forEach(function (g) { GN[g.name] = g; });
+GENRES.forEach(function (g) { g.near.forEach(function (n) { assert(GN[n] !== undefined, 'near genre ' + n); }); });
+const FAM = { 'Funk': 'band', 'Disco': 'band', 'Soul': 'band', 'Jazz': 'jazz', 'Hip-Hop': 'hiphop', 'House': 'club', 'Techno': 'club', 'Electro': 'club', 'Ambient': 'club',
+  'Classical': 'classical', 'Rock': 'band', 'Pop': 'band', 'Reggae': 'band', 'Latin': 'band' };
+
+const usedNames = new Set(['Ione Bellweather', 'Various Artists', 'Unknown artist']);
+function uniqueName(make) {
+  for (let i = 0; i < 500; i++) { const n = make(); if (!usedNames.has(n)) { usedNames.add(n); return n; } }
+  throw new Error('no unused name found');
+}
+function personName() { return pick(R, FIRST) + ' ' + pick(R, LAST); }
+function bandName() { return (R() < 0.5 ? 'The ' : '') + pick(R, ADJ) + ' ' + pick(R, NOUNS); }
+function wordName() { return pick(R, PRE) + pick(R, SUF); }
+function artistName(fam) {
+  const u = R();
+  if (fam === 'club') { return u < 0.45 ? uniqueName(wordName) : u < 0.7 ? uniqueName(bandName) : uniqueName(personName); }
+  if (fam === 'hiphop') { return u < 0.5 ? uniqueName(function () { return pick(R, ['MC ', 'DJ ', 'Lil ', 'Big ', 'Young ']) + wordName(); }) : u < 0.7 ? uniqueName(bandName) : uniqueName(personName); }
+  if (fam === 'jazz') { return u < 0.6 ? uniqueName(personName) : u < 0.85 ? uniqueName(function () { return personName() + ' ' + pick(R, ['Trio', 'Quartet', 'Quintet']); }) : uniqueName(bandName); }
+  if (fam === 'classical') { return u < 0.6 ? uniqueName(personName) : uniqueName(function () { return pick(R, ['Ensemble ', 'Quartetto ', 'Consort ']) + pick(R, LAST); }); }
+  assert(fam === 'band', 'name family ' + fam);
+  return u < 0.5 ? uniqueName(personName) : uniqueName(bandName);
+}
+function albumTitle() {
+  const u = R();
+  if (u < 0.3) { return pick(R, T1) + ' ' + pick(R, T2); }
+  if (u < 0.45) { return pick(R, T2) + ' for ' + pick(R, T1); }
+  if (u < 0.6) { return pick(R, T1); }
+  if (u < 0.7) { return pick(R, T1) + ' & ' + pick(R, T1); }
+  if (u < 0.8) { return 'Live at the ' + pick(R, T1) + ' Room'; }
+  if (u < 0.9) { return 'Music for ' + pick(R, T2); }
+  return 'The ' + pick(R, T1) + ' ' + pick(R, T2);
+}
+function trackTitle() { const u = R(); return u < 0.45 ? pick(R, T1) + ' ' + pick(R, T2) : u < 0.75 ? pick(R, T1) : pick(R, T2) + ' of ' + pick(R, T1); }
+function sampleEra(g) { const e = weighted(R, g.eras, function (x) { return x[2]; }); return e[0] + Math.floor(R() * (e[1] - e[0] + 1)); }
+
+const ARTISTS = [];
+GENRES.forEach(function (g) {
+  for (let i = 0; i < g.artists; i++) {
+    const n = weighted(R, [[1, 30], [2, 28], [3, 20], [4, 12], [5, 10]], function (x) { return x[1]; })[0];
+    const start = Math.min(2020, sampleEra(g));
+    ARTISTS.push({ name: artistName(FAM[g.name]), home: g.name, second: R() < 0.35 ? pick(R, g.near) : null, start: start, end: Math.min(2024, start + n + Math.floor(R() * R() * 25)), n: n, long: false, friend: 0 });
+  }
+});
+/* one person with a long career, for the People lens: a singer between soul and jazz, 1968 to the 2000s */
+const IONE = { name: 'Ione Bellweather', home: 'Soul', second: 'Jazz', start: 1968, end: 2016, n: 18, long: true, friend: 0 };
+const FRIENDS = ARTISTS.filter(function (a) { return ['Soul', 'Funk', 'Jazz'].includes(a.home) && a.start < 2005; }).slice(0, 7);
+assert(FRIENDS.length === 7, 'seven people who work with the long-career singer');
+FRIENDS.forEach(function (a, i) { a.friend = 7 - i; });
+
+const ALBUMS = [];
+function addAlbum(o) {
+  o.id = ALBUMS.length; o.hue = Math.floor(R() * 360); o.bgHue = Math.floor(R() * 360); o.look = o.unknown ? 4 : Math.floor(R() * 4);
+  o.added = 2008 + Math.floor(R() * 18); ALBUMS.push(o); return o;
+}
+function tracksFor(ar) {
+  const n = 6 + Math.floor(R() * 5);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = { title: trackTitle(), artist: ar.name, feat: [], dur: 140 + Math.floor(R() * 300) };
+    if (ar.long && R() < 0.3) { t.feat.push(weighted(R, FRIENDS, function (f) { return f.friend; }).name); }
+    else if (!ar.long && R() < 0.05) { const pool = ARTISTS.filter(function (o) { return o.home === ar.home && o !== ar; }); t.feat.push(pick(R, pool).name); }
+    out.push(t);
+  }
+  if (ar.friend > 0 && R() < 0.35) { pick(R, out).feat.push(IONE.name); }
+  return out;
+}
+ARTISTS.concat([IONE]).forEach(function (ar) {
+  const years = [];
+  if (ar.long) { let y = ar.start; while (years.length < ar.n) { years.push(y); y += 1 + Math.floor(R() * 3); } }
+  else { for (let i = 0; i < ar.n; i++) { years.push(ar.start + Math.floor(R() * (ar.end - ar.start + 1))); } years.sort(function (x, y) { return x - y; }); }
+  years.forEach(function (y) {
+    const genres = [ar.home];
+    if (ar.second !== null && R() < 0.35) { genres.push(ar.second); }
+    addAlbum({ title: albumTitle(), artist: ar.name, year: y, genres: genres, tracks: tracksFor(ar), comp: false, unknown: false });
+  });
+});
+/* compilations: tagged "Various Artists", each track by someone else */
+const COMP_PRE = ['Deep', 'Rare', 'Essential', 'Late Night', 'Golden', 'Lost', 'Midnight', 'Sunday'];
+const COMP_SUF = ['Vol. 1', 'Vol. 2', 'Vol. 3', 'Classics', 'Grooves', 'Selection', 'Gems', 'Anthology'];
+for (let i = 0; i < 30; i++) {
+  const g = i < 3 ? GN[pick(R, ['Soul', 'Funk'])] : weighted(R, GENRES, function (x) { return x.artists; });
+  const y = i < 3 ? 1972 + Math.floor(R() * 20) : sampleEra(g);
+  const pool = ARTISTS.filter(function (a) { return a.home === g.name || a.second === g.name; });
+  assert(pool.length >= 3, 'artists for a ' + g.name + ' compilation');
+  const n = Math.min(pool.length, 8 + Math.floor(R() * 4));
+  const chosen = [];
+  while (chosen.length < n) { const a = pick(R, pool); if (!chosen.includes(a)) { chosen.push(a); } }
+  if (i < 3) { chosen.splice(Math.floor(R() * chosen.length), 0, IONE); }
+  addAlbum({ title: pick(R, COMP_PRE) + ' ' + g.name + ' ' + pick(R, COMP_SUF), artist: 'Various Artists', year: y, genres: [g.name], comp: true, unknown: false,
+    tracks: chosen.map(function (a) { return { title: trackTitle(), artist: a.name, feat: [], dur: 140 + Math.floor(R() * 300) }; }) });
+}
+/* untagged files */
+['Untitled', 'Live tape', 'Mixtape', 'CD rip', 'Old MP3s', 'Radio session', 'Demo', 'Unsorted'].forEach(function (t) {
+  const tracks = [];
+  const n = 6 + Math.floor(R() * 5);
+  for (let i = 1; i <= n; i++) { tracks.push({ title: 'Track ' + (i < 10 ? '0' : '') + i, artist: 'Unknown artist', feat: [], dur: 140 + Math.floor(R() * 300) }); }
+  addAlbum({ title: t, artist: 'Unknown artist', year: 1975 + Math.floor(R() * 38), genres: [], comp: false, unknown: true, tracks: tracks });
+});
+
+const NOT_PEOPLE = ['Various Artists', 'Unknown artist'];
+const BY_ARTIST = new Map();
+ALBUMS.forEach(function (a) { if (!BY_ARTIST.has(a.artist)) { BY_ARTIST.set(a.artist, []); } BY_ARTIST.get(a.artist).push(a); });
+const ARTIST_LIST = Array.from(BY_ARTIST.keys()).sort(function (x, y) { return x.localeCompare(y); }).map(function (n) { return { name: n, albums: BY_ARTIST.get(n) }; });
+const PEOPLE_NOW = ARTIST_LIST.slice().sort(function (x, y) { return y.albums.length - x.albums.length || x.name.localeCompare(y.name); });
+const GENRE_LIST = GENRES.map(function (g) { return { name: g.name, n: ALBUMS.filter(function (a) { return a.genres.includes(g.name); }).length }; }).sort(function (x, y) { return y.n - x.n; });
+const DECADES = uniq(ALBUMS.map(decadeOf)).sort(function (x, y) { return Number(y) - Number(x); });
+function latestAlbum(name) { const l = BY_ARTIST.get(name); assert(l !== undefined, 'albums of ' + name); return l.reduce(function (b, a) { return a.year > b.year ? a : b; }); }
+
+/* ---------- covers: the earlier studies' four motifs, plus a grey disc for untagged files ---------- */
+const TILE = 128, COLS = 24, ROWS = Math.ceil(ALBUMS.length / COLS);
+function hsl(h, s, l) { return 'hsl(' + (h % 360) + ',' + s + '%,' + l + '%)'; }
+function drawCover(x, a, ox, oy) {
+  const r = rng(hashStr(a.title + a.id) + 11);
+  const h = a.hue;
+  x.save();
+  x.translate(ox, oy);
+  x.scale(TILE / 100, TILE / 100);
+  x.fillStyle = a.look === 4 ? '#3a3a40' : hsl(a.bgHue, 32, 19);
+  x.fillRect(0, 0, 100, 100);
+  x.save();
+  x.beginPath(); x.rect(11, 11, 78, 78); x.clip();
+  if (a.look === 0) {
+    const g = x.createLinearGradient(0, 100, 100, 0);
+    g.addColorStop(0, hsl(h, 55, 55)); g.addColorStop(1, hsl(h + 40, 40, 22));
+    x.fillStyle = g; x.beginPath(); x.moveTo(12, 86); x.lineTo(55, 26); x.lineTo(82, 62); x.closePath(); x.fill();
+    for (let i = 0; i < 4; i++) { x.fillStyle = hsl(h, 45, 38 + i * 6); x.beginPath(); x.ellipse(58 + i * 5, 34 + i * 6, 13, 3.2, 28 * Math.PI / 180, 0, Math.PI * 2); x.fill(); }
+  } else if (a.look === 1) {
+    const cx = 30 + r() * 40, cy = 30 + r() * 40;
+    for (let i = 5; i > 0; i--) { x.fillStyle = hsl(h + i * 22, 50, 22 + i * 8); x.beginPath(); x.arc(cx, cy, i * 8, 0, Math.PI * 2); x.fill(); }
+  } else if (a.look === 2) {
+    const rot = Math.floor(r() * 180);
+    x.translate(50, 50); x.rotate(rot * Math.PI / 180); x.translate(-50, -50);
+    for (let i = 0; i < 7; i++) { x.fillStyle = hsl(h + i * 14, 55, 40 + i * 4); x.fillRect(-20, 10 + i * 12, 140, 3 + r() * 6); }
+  } else if (a.look === 3) {
+    x.globalAlpha = 0.75;
+    for (let i = 0; i < 4; i++) { x.fillStyle = hsl(h + i * 40, 55, 50); x.beginPath(); x.arc(22 + r() * 56, 22 + r() * 56, 10 + r() * 16, 0, Math.PI * 2); x.fill(); }
+  } else {
+    for (let i = 4; i > 0; i--) { x.fillStyle = 'hsl(240,4%,' + (22 + i * 9) + '%)'; x.beginPath(); x.arc(50, 50, i * 9, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#3a3a40'; x.beginPath(); x.arc(50, 50, 4, 0, Math.PI * 2); x.fill();
+  }
+  x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 0.6; x.strokeRect(11, 11, 78, 78);
+  x.restore();
+}
+const ATLAS = document.createElement('canvas');
+ATLAS.width = COLS * TILE; ATLAS.height = ROWS * TILE;
+(function () {
+  const ax = ATLAS.getContext('2d');
+  const one = document.createElement('canvas'); one.width = TILE; one.height = TILE;
+  const ox = one.getContext('2d');
+  ALBUMS.forEach(function (a) {
+    a.col = a.id % COLS; a.row = Math.floor(a.id / COLS);
+    drawCover(ax, a, a.col * TILE, a.row * TILE);
+    ox.clearRect(0, 0, TILE, TILE); drawCover(ox, a, 0, 0);
+    a.src = one.toDataURL('image/jpeg', 0.86);
+  });
+})();
+function makeGalaxy(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const r = rng(42);
+  x.fillStyle = '#130e24'; x.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h * 0.4;
+  x.save(); x.filter = 'blur(16px)'; x.globalAlpha = 0.5; x.lineWidth = 24;
+  [[300, 105, '#6a5aa8', -16], [470, 170, '#7a3f7c', -22], [180, 60, '#c98aa0', -10]].forEach(function (e) {
+    x.save(); x.translate(cx, cy); x.rotate(e[3] * Math.PI / 180); x.strokeStyle = e[2]; x.beginPath(); x.ellipse(0, 0, e[0], e[1], 0, 0, Math.PI * 2); x.stroke(); x.restore();
+  });
+  x.restore();
+  x.save(); x.translate(cx, cy); x.scale(1.8, 1);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 140);
+  g.addColorStop(0, 'rgba(244,217,192,.55)'); g.addColorStop(0.16, 'rgba(185,138,168,.3)'); g.addColorStop(1, 'rgba(58,40,104,0)');
+  x.fillStyle = g; x.fillRect(-w, -h, 2 * w, 2 * h);
+  x.restore();
+  for (let i = 0; i < 900; i++) {
+    x.globalAlpha = 0.3 + r() * 0.7;
+    x.fillStyle = pick(r, ['#ffffff', '#ffffff', '#ffd9d9', '#cfd8ff', '#ff9ab0']);
+    x.beginPath(); x.arc(r() * w, r() * h, 0.3 + r() * r() * 1.6, 0, Math.PI * 2); x.fill();
+  }
+  x.globalAlpha = 1;
+  return c;
+}
+document.documentElement.style.setProperty('--galaxy', 'url("' + makeGalaxy(1600, 1000).toDataURL('image/jpeg', 0.85) + '")');
+
+/* ---------- colours from the artwork, as the app does it ---------- */
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b); const min = Math.min(r, g, b); const l = (max + min) / 2; const d = max - min;
+  if (d === 0) { return [0, 0, l]; }
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60; if (h < 0) { h += 360; }
+  return [h, Math.min(1, s), l];
+}
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s; const x = c * (1 - Math.abs((h / 60) % 2 - 1)); const m = l - c / 2;
+  const seg = Math.floor(h / 60) % 6;
+  const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][seg];
+  return rgb.map(function (v) { return (v + m) * 255; });
+}
+function luminance(rgb) {
+  const lin = rgb.map(function (v) { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function tone(h, s, y) {
+  let lo = 0; let hi = 1;
+  for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (luminance(hslToRgb(h, s, mid)) < y) { lo = mid; } else { hi = mid; } }
+  return 'rgb(' + hslToRgb(h, s, lo).map(Math.round).join(',') + ')';
+}
+const THEME = [['--bar', '#5b4680', 'bg'], ['--side', '#47366a', 'bg'], ['--deep', '#3a2868', 'bg'], ['--line', '#2c2148', 'bg'], ['--tile', '#2a2140', 'bg'], ['--ink', '#2a1f45', 'bg'],
+  ['--text', '#d9cdf0', 'bg'], ['--dim', '#9d8cc0', 'bg'], ['--lime', '#7da022', 'accent'], ['--lime-hi', '#9cc52c', 'accent'], ['--green', '#5f8730', 'accent']].map(function (t) {
+  const rgb = [parseInt(t[1].slice(1, 3), 16), parseInt(t[1].slice(3, 5), 16), parseInt(t[1].slice(5, 7), 16)];
+  return { name: t[0], role: t[2], s: rgbToHsl(rgb[0], rgb[1], rgb[2])[1], y: luminance(rgb) };
+});
+function albumTheme(a) {
+  const pal = a.unknown ? { bg: { h: 0, s: 0 }, accent: { h: 0, s: 0 } } : { bg: { h: a.bgHue, s: 0.32 }, accent: { h: a.hue, s: 0.55 } };
+  return THEME.map(function (t) { const from = pal[t.role]; return [t.name, tone(from.h, t.s * Math.min(1, from.s / 0.25), t.y)]; });
+}
+
+/* ---------- icons (the app's) ---------- */
+const ICONS = {
+  person: '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle class="alt" cx="12" cy="10" r="3"/><path class="alt" d="M6.500 19c0-3.500 2.500-5 5.500-5s5.500 1.500 5.500 5z"/>',
+  disc: '<circle cx="12" cy="12" r="10"/><circle class="alt" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.300"/>',
+  hourglass: '<path d="M5 2h14v3.500l-5 6.500 5 6.500V22H5v-3.500l5-6.500-5-6.500z"/><path class="alt" d="M8 19.500l4-5 4 5z" stroke="none"/>',
+  venn: '<circle cx="9" cy="9" r="6.500" opacity=".85"/><circle cx="15.500" cy="9.500" r="6" opacity=".6"/><circle class="alt" cx="12.500" cy="15" r="6" opacity=".85"/>',
+  list: '<g fill="none" stroke-width="2.600" stroke-linecap="round"><path stroke="currentColor" d="M5 6h14"/><path class="alt" d="M5 12h14"/><path stroke="currentColor" d="M5 18h14"/></g>',
+  spiral: '<path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M12 12a1.500 1.500 0 0 1 3 0a3 3 0 0 1-6 0a4.500 4.500 0 0 1 9 0a6 6 0 0 1-12 0a7.500 7.500 0 0 1 15 0"/>',
+  square: '<rect x="4" y="3" width="16" height="18" rx="1.500"/>',
+  chev: '<path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M2 4l4 4 4-4"/>',
+  grid: '<rect x="3" y="5" width="5" height="5"/><rect x="9.500" y="5" width="5" height="5"/><rect x="16" y="5" width="5" height="5"/><rect x="3" y="13" width="5" height="5"/><rect x="9.500" y="13" width="5" height="5"/><rect x="16" y="13" width="5" height="5"/>',
+  funnel: '<path d="M3 4h18l-7 8.500V19l-4 2v-8.500z"/>',
+  stopwatch: '<circle cx="12" cy="13.500" r="7.500" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="9.500" y="1.500" width="5" height="2.600" rx="1"/><rect x="11" y="3.500" width="2" height="2.600"/><path d="M18.300 4.900l1.900 1.900-1.400 1.400-1.900-1.900z"/><rect class="alt" x="11" y="8.800" width="2.200" height="5.600" rx="1.100"/>'
+};
+function icon(name, cls) {
+  assert(ICONS[name] !== undefined, 'icon ' + name);
+  return '<svg class="' + cls + '" viewBox="' + (name === 'chev' ? '0 0 12 12' : '0 0 24 24') + '" fill="currentColor">' + ICONS[name] + '</svg>';
+}
+const KIND_ICON = { genre: 'venn', artist: 'person', decade: 'hourglass', album: 'disc' };
+
+/* ---------- filters ---------- */
+const KINDS = ['genre', 'artist', 'decade'];
+function emptyF() { return { genre: new Set(), artist: new Set(), decade: new Set() }; }
+function copyF(f) { return { genre: new Set(f.genre), artist: new Set(f.artist), decade: new Set(f.decade) }; }
+function countF(f) { return f.genre.size + f.artist.size + f.decade.size; }
+function toggleF(f, k, v) { assert(KINDS.includes(k), 'filter kind ' + k); if (f[k].has(v)) { f[k].delete(v); } else { f[k].add(v); } }
+function fLabel(k, v) { return k === 'decade' ? v + 's' : v; }
+function fKeys(f) { const s = new Set(); KINDS.forEach(function (k) { f[k].forEach(function (v) { s.add(k + ':' + v); }); }); return s; }
+/* inside one kind: any of them (or); across kinds: all of them (and) */
+function matchF(f) {
+  return function (a) {
+    return (f.genre.size === 0 || a.genres.some(function (g) { return f.genre.has(g); }))
+      && (f.artist.size === 0 || f.artist.has(a.artist))
+      && (f.decade.size === 0 || f.decade.has(decadeOf(a)));
+  };
+}
+function countWhere(fn) { return ALBUMS.filter(fn).length; }
+function summary(f) { return KINDS.filter(function (k) { return f[k].size > 0; }).map(function (k) { return Array.from(f[k]).map(function (v) { return fLabel(k, v); }).join(' or '); }).join(' · '); }
+
+/* ---------- the mini player ---------- */
+let prismCount = 0;
+function appHtml(lens) {
+  prismCount += 1;
+  const lenses = [['person', 'People', 'people'], ['disc', 'Art', 'art'], ['hourglass', 'Time', 'time'], ['venn', 'Groups', 'groups'], ['list', 'Lists', 'lists']];
+  const ed = function (name) { return '<span class="edbtn">' + icon(name, '') + icon('chev', 'chev') + '</span>'; };
+  return '<div class="atop"><div class="lenses">' + lenses.map(function (l) { return '<span class="lens' + (l[2] === lens ? ' on' : '') + '" title="' + l[1] + '">' + icon(l[0], '') + '</span>'; }).join('') + '</div>'
+    + '<span class="lname">' + (lens === 'art' ? 'Art' : 'People') + '</span><div class="chipslot"></div><span class="fsearch">Search the library</span><span class="gear">⚙</span></div>'
+    + '<div class="amain"><div class="aleft"><div class="area"><div class="ahead">' + ed('person') + '<span class="ttl">Artists</span></div><div class="list l-artist"></div></div>'
+    + '<div class="area"><div class="ahead">' + ed('venn') + '<span class="ttl">Genres</span></div><div class="list l-genre"></div></div></div>'
+    + '<div class="acenter"><div class="area browse"><div class="grid"><div class="emptymsg gone">Nothing left here. Widen the selection.</div></div><div class="people"></div><div class="lslot"></div><div class="botslot"></div><div class="ruler"></div>'
+    + '<div class="bhead">' + ed(lens === 'art' ? 'spiral' : 'person') + '<button class="edbtn sortbtn" title="Sort and group">' + icon('grid', '') + icon('chev', 'chev') + '</button><div class="bslot"></div></div><div class="sortpanel"></div></div>'
+    + '<div class="area album"></div>'
+    + '<svg class="prism gone" viewBox="0 0 60 34"><defs><linearGradient id="pg' + prismCount + '" x1="0" x2="1"><stop offset="0" stop-color="#c9d43a"/><stop offset=".3" stop-color="#54b04a"/><stop offset=".55" stop-color="#2f8fd0"/><stop offset=".8" stop-color="#6a4fd6"/><stop offset="1" stop-color="#c0288f"/></linearGradient></defs><path d="M30 3L58 34H2Z" fill="url(#pg' + prismCount + ')"/><path d="M30 3L42 34H18Z" fill="#fff" opacity=".28"/></svg></div>'
+    + '<div class="aright"><div class="area"><div class="ahead">' + ed('list') + '<span class="ttl">Playlist</span></div><div class="list l-play"></div></div></div></div>';
+}
+const SORT_KEYS = [['album', 'Album'], ['artist', 'Artist'], ['year', 'Year'], ['added', 'Date added']];
+function sortKey(a, by) {
+  if (by === 'album') { return a.title.toLowerCase(); }
+  if (by === 'artist') { return a.artist.toLowerCase(); }
+  if (by === 'year') { return a.year; }
+  assert(by === 'added', 'sort key ' + by);
+  return a.added;
+}
+function groupKey(a, g) {
+  if (g === 'album') { return a.title.charAt(0).toUpperCase(); }
+  if (g === 'artist') { return a.artist.charAt(0).toUpperCase(); }
+  if (g === 'year') { return Math.floor(a.year / 10) * 10; }
+  assert(g === 'added', 'group key ' + g);
+  return a.added;
+}
+function groupLabel(k, g) { return g === 'year' ? k + 's' : g === 'added' ? 'added ' + k : String(k); }
+function fitGrid(counts, W, H, hdr, maxS, minS) {
+  let best = null;
+  for (let s = maxS; s >= minS; s--) {
+    const gap = Math.max(2, Math.round(s * 0.08));
+    const cols = Math.floor((W + gap) / (s + gap));
+    if (cols < 1) { continue; }
+    let h = -gap;
+    counts.forEach(function (n) { h += hdr + Math.ceil(n / cols) * (s + gap); });
+    best = { s: s, gap: gap, cols: cols, h: h };
+    if (h <= H) { return best; }
+  }
+  assert(best !== null, 'the grid has room for one column');
+  return best;
+}
+function tf(p) { return 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) scale(' + (p.s / 100).toFixed(4) + ')'; }
+function shrink(p) { return { x: p.x + p.s * 0.4, y: p.y + p.s * 0.4, s: p.s * 0.2 }; }
+
+function makeApp(host, lens, cb) {
+  const root = document.createElement('div');
+  root.className = 'app' + (lens === 'people' ? ' people-lens' : '');
+  root.innerHTML = appHtml(lens);
+  host.appendChild(root);
+  function part(sel) { const el = root.querySelector(sel); assert(el !== null, 'app part ' + sel); return el; }
+  const app = {
+    root: root, lens: lens, browse: part('.browse'), grid: part('.grid'), people: part('.people'), chipSlot: part('.chipslot'), bslot: part('.bslot'), lslot: part('.lslot'), botslot: part('.botslot'),
+    albumArea: part('.album'), prism: part('.prism'), sortPanel: part('.sortpanel'), sortBtn: part('.sortbtn'), emptyMsg: part('.emptymsg'), selbox: null, gin: null, scrolls: false, minCover: 10,
+    insets: { left: 0, bottom: 0 }, sort: { by: 'artist', group: 'year', dir: 'asc' }, pred: function () { return true; }, selected: null, panelAlbum: null,
+    pos: new Map(), shown: 0, covers: new Map(), headers: new Map(), listItems: { genre: new Map(), artist: new Map(), decade: new Map() }, onResize: null
+  };
+  part('.l-artist').innerHTML = ARTIST_LIST.map(function (p) { return '<button class="li" data-kind="artist" data-val="' + esc(p.name) + '"><span class="ava" style="--h:' + (hashStr(p.name) % 360) + '">' + esc(initials(p.name)) + '</span><span class="t">' + esc(p.name) + '</span><small>' + p.albums.length + '</small></button>'; }).join('');
+  part('.l-genre').innerHTML = GENRE_LIST.map(function (g) { return '<button class="li" data-kind="genre" data-val="' + esc(g.name) + '"><span class="dot" style="--h:' + (hashStr(g.name) % 360) + '"></span><span class="t">' + esc(g.name) + '</span><small>' + g.n + '</small></button>'; }).join('');
+  part('.ruler').innerHTML = DECADES.map(function (d) { return '<button data-kind="decade" data-val="' + d + '" title="The ' + d + 's">' + d + 's</button>'; }).join('');
+  root.querySelectorAll('[data-kind]').forEach(function (el) { app.listItems[el.dataset.kind].set(el.dataset.val, el); });
+  if (lens === 'art') {
+    const frag = document.createDocumentFragment();
+    ALBUMS.forEach(function (a) {
+      const im = document.createElement('img');
+      im.className = 'gc gone'; im.src = a.src; im.alt = ''; im.draggable = false; im.dataset.album = String(a.id); im.title = a.title + ' – ' + a.artist + ', ' + a.year;
+      frag.appendChild(im);
+      app.covers.set(a.id, { el: im, shown: false, last: null });
+    });
+    app.gin = document.createElement('div'); app.gin.className = 'gin'; app.grid.appendChild(app.gin);
+    app.gin.appendChild(frag);
+    app.selbox = document.createElement('div'); app.selbox.className = 'selbox gone'; app.gin.appendChild(app.selbox);
+  }
+  /* covers that do not fit at minCover make the grid scroll (variant D: with every filter off the whole library scrolls) */
+  app.setScrolls = function (on, minCover) {
+    assert(lens === 'art', 'only the cover grid scrolls');
+    app.scrolls = on; app.minCover = minCover; root.classList.toggle('scrolls', on); app.grid.scrollTop = 0;
+  };
+
+  function renderSortPanel() {
+    const s = app.sort;
+    app.sortPanel.innerHTML = '<div class="sp-head"><span>Sort</span><span>Group</span></div>'
+      + SORT_KEYS.map(function (k) { return '<div class="sp-row"><button class="sp-box' + (s.by === k[0] ? ' on' : '') + '" data-sort="' + k[0] + '" title="Sort by ' + k[1] + '"></button><span>' + k[1] + '</span><button class="sp-box' + (s.group === k[0] ? ' on' : '') + '" data-group="' + k[0] + '" title="Group by ' + k[1] + '"></button></div>'; }).join('')
+      + '<div class="sp-foot"><button data-dir="asc"><i class="sp-box' + (s.dir === 'asc' ? ' on' : '') + '"></i>↑ Asc</button><button data-dir="desc">Desc ↓<i class="sp-box' + (s.dir === 'desc' ? ' on' : '') + '"></i></button></div>'
+      + '<div class="sp-note">After your sketch; being built now. Shown here only so the pieces fit together.</div>';
+  }
+  renderSortPanel();
+  function sortClick(el) {
+    if (el === app.sortBtn) { app.sortPanel.classList.toggle('open'); app.sortBtn.classList.toggle('on', app.sortPanel.classList.contains('open')); return; }
+    if (el.dataset.sort !== undefined) { app.sort.by = el.dataset.sort; }
+    else if (el.dataset.group !== undefined) { app.sort.group = app.sort.group === el.dataset.group ? null : el.dataset.group; }
+    else { assert(el.dataset.dir === 'asc' || el.dataset.dir === 'desc', 'sort direction'); app.sort.dir = el.dataset.dir; }
+    renderSortPanel(); app.relayout();
+  }
+  /* popups close on an outside click (his wish 1) */
+  document.addEventListener('pointerdown', function (ev) {
+    if (app.sortPanel.classList.contains('open') && !app.sortPanel.contains(ev.target) && !app.sortBtn.contains(ev.target)) { app.sortPanel.classList.remove('open'); app.sortBtn.classList.remove('on'); }
+  }, true);
+
+  root.addEventListener('click', function (ev) {
+    const t = ev.target;
+    const sp = t.closest('[data-sort],[data-group],[data-dir],.sortbtn');
+    if (sp !== null) { sortClick(sp); return; }
+    const act = t.closest('[data-act]');
+    if (act !== null) { cb.act(act.dataset.act, act, ev); return; }
+    const k = t.closest('[data-kind]');
+    if (k !== null) { cb.pick(k.dataset.kind, k.dataset.val, ev); return; }
+    const al = t.closest('[data-album]');
+    if (al !== null) { cb.cover(ALBUMS[Number(al.dataset.album)], ev); }
+  });
+
+  app.sortedList = function (pred) {
+    const s = app.sort, dir = s.dir === 'asc' ? 1 : -1;
+    return ALBUMS.filter(pred).sort(function (p, q) {
+      return (s.group === null ? 0 : dir * cmp(groupKey(p, s.group), groupKey(q, s.group))) || dir * cmp(sortKey(p, s.by), sortKey(q, s.by)) || p.id - q.id;
+    });
+  };
+  app.setPred = function (fn) { app.pred = fn; };
+  app.setMarks = function (f) { KINDS.forEach(function (k) { app.listItems[k].forEach(function (el, v) { el.classList.toggle('sel', f[k].has(v)); }); }); };
+  app.relayout = function () {
+    if (lens !== 'art') { return; }
+    const bw = app.browse.clientWidth, bh = app.browse.clientHeight;
+    if (bw === 0 || bh === 0) { return; }   /* the section is hidden; the resize observer lays it out once it shows */
+    const x0 = app.insets.left + 12, y0 = 48;
+    const W = (app.scrolls ? app.grid.clientWidth - 6 : bw - 64) - x0, H = bh - y0 - app.insets.bottom - 10;
+    const list = app.sortedList(app.pred);
+    const groups = [];
+    list.forEach(function (a) {
+      const key = app.sort.group === null ? null : groupKey(a, app.sort.group);
+      if (groups.length === 0 || groups[groups.length - 1].key !== key) { groups.push({ key: key, label: key === null ? '' : groupLabel(key, app.sort.group), items: [] }); }
+      groups[groups.length - 1].items.push(a);
+    });
+    const hdr = app.sort.group === null ? 0 : 18;
+    const newPos = new Map();
+    const heads = [];
+    let tall = 0;
+    if (list.length > 0) {
+      const fit = fitGrid(groups.map(function (g) { return g.items.length; }), W, H, hdr, 140, app.minCover);
+      if (fit.h > H && app.scrolls) { tall = y0 + fit.h + app.insets.bottom + 10; }
+      const widest = Math.min(fit.cols, Math.max.apply(null, groups.map(function (g) { return g.items.length; })));
+      const rowW = widest * (fit.s + fit.gap) - fit.gap;
+      const offX = x0 + (W - rowW) / 2;
+      let y = y0 + Math.max(0, (H - fit.h) / 2);
+      groups.forEach(function (g) {
+        if (hdr > 0) { heads.push({ label: g.label, x: offX, y: y + 6, w: rowW }); y += hdr; }
+        g.items.forEach(function (a, i) { newPos.set(a.id, { x: offX + (i % fit.cols) * (fit.s + fit.gap), y: y + Math.floor(i / fit.cols) * (fit.s + fit.gap), s: fit.s }); });
+        y += Math.ceil(g.items.length / fit.cols) * (fit.s + fit.gap);
+      });
+    }
+    const entering = [];
+    app.covers.forEach(function (c, id) {
+      const p = newPos.get(id);
+      if (p !== undefined) {
+        if (c.shown) { c.el.style.transform = tf(p); } else { entering.push([c, p]); }
+        c.shown = true; c.last = p;
+      } else if (c.shown) { c.shown = false; c.el.classList.add('gone'); c.el.style.transform = tf(shrink(c.last)); }
+    });
+    entering.forEach(function (e) { e[0].el.style.transition = 'none'; e[0].el.style.transform = tf(shrink(e[1])); e[0].el.classList.add('gone'); });
+    if (entering.length > 0) { void app.grid.offsetWidth; }
+    entering.forEach(function (e) { e[0].el.style.transition = ''; e[0].el.style.transform = tf(e[1]); e[0].el.classList.remove('gone'); });
+    /* group headers keep their element by label, so they slide with the covers */
+    const keep = new Set();
+    heads.forEach(function (h) {
+      keep.add(h.label);
+      let el = app.headers.get(h.label);
+      const fresh = el === undefined;
+      if (fresh) { el = document.createElement('div'); el.className = 'ghdr gone'; el.innerHTML = '<span>' + esc(h.label) + '</span>'; app.gin.appendChild(el); app.headers.set(h.label, el); el.style.transition = 'none'; }
+      el.style.width = h.w + 'px'; el.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + h.y.toFixed(1) + 'px)';
+      if (fresh) { void el.offsetWidth; el.style.transition = ''; el.classList.remove('gone'); }
+    });
+    app.headers.forEach(function (el, label) { if (!keep.has(label)) { el.classList.add('gone'); app.headers.delete(label); setTimeout(function () { el.remove(); }, 500); } });
+    app.gin.style.height = tall > 0 ? tall + 'px' : '';
+    app.pos = newPos; app.shown = list.length;
+    app.emptyMsg.classList.toggle('gone', list.length > 0);
+    placeSel();
+  };
+  function placeSel() {
+    if (lens !== 'art') { return; }
+    const p = app.selected === null ? undefined : app.pos.get(app.selected.id);
+    if (p === undefined) { app.selbox.classList.add('gone'); app.prism.classList.add('gone'); return; }
+    app.selbox.classList.remove('gone');
+    app.selbox.style.width = (p.s + 4) + 'px'; app.selbox.style.height = (p.s + 4) + 'px';
+    app.selbox.style.transform = 'translate(' + (p.x - 2).toFixed(1) + 'px,' + (p.y - 2).toFixed(1) + 'px)';
+    app.prism.classList.remove('gone');
+    const left = Math.max(0, Math.min(app.browse.offsetWidth - 60, app.browse.offsetLeft + p.x + p.s / 2 - 30));
+    app.prism.style.left = left + 'px';
+    app.prism.style.top = (app.albumArea.offsetTop - 31) + 'px';
+  }
+  app.select = function (a) {
+    app.selected = a;
+    if (a !== null && a !== app.panelAlbum) {
+      app.panelAlbum = a;
+      albumTheme(a).forEach(function (v) { root.style.setProperty(v[0], v[1]); });
+      app.albumArea.innerHTML = '<div class="ahead"><span class="edbtn">' + icon('square', '') + icon('chev', 'chev') + '</span><span class="ttl">' + esc(a.title) + '</span><span class="art">' + esc(a.artist) + '</span><span class="yr">' + a.year + '</span></div>'
+        + '<div class="albody"><img src="' + a.src + '" alt=""><div class="tracks">' + a.tracks.slice(0, 10).map(function (t, i) {
+          return '<div class="trk"><span>' + (i + 1) + '</span><span class="tt">' + esc(t.title) + (a.comp ? ' <small>' + esc(t.artist) + '</small>' : '') + (t.feat.length > 0 ? ' <small>feat. ' + esc(t.feat.join(', ')) + '</small>' : '') + '</span><span class="d">' + fmt(t.dur) + '</span></div>';
+        }).join('') + '</div></div>';
+    }
+    placeSel();
+  };
+  app.setPlaylist = function (a) {
+    part('.l-play').innerHTML = a.tracks.slice(0, 9).map(function (t, i) { return '<div class="li' + (i === 0 ? ' sel' : '') + '"><img class="mini" src="' + a.src + '" alt=""><span class="t">' + esc(t.title) + '</span><small>' + fmt(t.dur) + '</small></div>'; }).join('');
+  };
+  new ResizeObserver(function () { app.relayout(); if (app.onResize !== null) { app.onResize(); } }).observe(app.browse);
+  return app;
+}
+
+/* ---------- the demo pointer ---------- */
+const CUR = $('cursor');
+let demoTok = 0;
+const STOP = { stopped: true };
+function stopDemo() { demoTok += 1; CUR.classList.remove('on', 'ctrl', 'down'); }
+async function dsleep(tok, ms) { await sleep(ms); if (tok !== demoTok) { throw STOP; } }
+async function runDemo(fn) {
+  stopDemo();
+  const tok = demoTok;
+  try { await fn(tok); }
+  catch (e) { if (e !== STOP) { throw e; } }
+  if (tok === demoTok) { CUR.classList.remove('on'); }
+}
+async function reveal(tok, el) {
+  const sc = el.closest('.list, .fpanel, .pscroll, .hstrip');
+  if (sc === null) { return; }
+  const er = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  if (er.top >= sr.top && er.bottom <= sr.bottom && er.left >= sr.left && er.right <= sr.right) { return; }
+  sc.scrollTo({ top: sc.scrollTop + (er.top - sr.top) - sr.height / 2, left: sc.scrollLeft + (er.left - sr.left) - sr.width / 2, behavior: 'smooth' });
+  await dsleep(tok, 650);
+}
+async function demoClick(tok, getEl, ctrl) {
+  const el = getEl();
+  assert(el !== null && el !== undefined, 'the demo finds what it clicks');
+  await reveal(tok, el);
+  const r = el.getBoundingClientRect();
+  assert(r.width > 0, 'the demo target is on screen');
+  CUR.classList.add('on');
+  CUR.style.left = (r.left + r.width / 2) + 'px'; CUR.style.top = (r.top + r.height / 2) + 'px';
+  await dsleep(tok, 800);
+  if (ctrl) { CUR.classList.add('ctrl'); await dsleep(tok, 450); }
+  CUR.classList.add('down');
+  const rp = document.createElement('div'); rp.className = 'ripple'; rp.style.left = CUR.style.left; rp.style.top = CUR.style.top; document.body.appendChild(rp); setTimeout(function () { rp.remove(); }, 700);
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: ctrl, view: window }));
+  await dsleep(tok, 180);
+  CUR.classList.remove('down');
+  await dsleep(tok, 300);
+  CUR.classList.remove('ctrl');
+}
+function narr(sec, text) { const el = document.querySelector('#sec' + sec + ' .narr'); el.textContent = text; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+document.addEventListener('pointerdown', function (ev) { if (ev.isTrusted && ev.target.closest('.stage, .vbar, .show, .tab') !== null) { stopDemo(); } }, true);
+document.addEventListener('wheel', function (ev) { if (ev.isTrusted && ev.target.closest('.stage') !== null) { stopDemo(); } }, { capture: true, passive: true });
+
+/* the values the demos use, read from the invented library */
+const DEMO = { g1: 'Funk', g2: 'Disco', g3: 'House' };
+DEMO.dec = DECADES.slice().sort(function (x, y) {
+  return countWhere(function (a) { return a.genres.includes('Disco') && decadeOf(a) === y; }) - countWhere(function (a) { return a.genres.includes('Disco') && decadeOf(a) === x; });
+})[0];
+assert(countWhere(function (a) { return a.genres.includes('Funk') && decadeOf(a) === DEMO.dec; }) > 0, 'Funk records in the demo decade');
+(function () {
+  const funkIn = function (a) { return a.genres.includes('Funk') && decadeOf(a) === DEMO.dec; };
+  const cands = ARTIST_LIST.filter(function (p) { return !NOT_PEOPLE.includes(p.name) && p.albums.some(funkIn); }).map(function (p) {
+    const all = p.albums.filter(function (a) { return a.genres.includes('Funk'); }).length;
+    const inDec = p.albums.filter(funkIn).length;
+    return { p: p, wider: all - inDec, inDec: inDec };
+  }).sort(function (x, y) { return y.wider - x.wider || y.inDec - x.inDec; });
+  assert(cands.length > 0, 'an artist for the walk');
+  DEMO.artist = cands[0].p.name;
+  DEMO.album = cands[0].p.albums.filter(funkIn)[0];
+})();
+
+/* ---------- 1. several filters ---------- */
+const S1_VARIANTS = [
+  ['A', 'Chips that add up', 'A plain click replaces the filter, Ctrl-click adds one. Two genres: either one (or). A genre and a decade: both (and).'],
+  ['B', 'Filter panel with checkboxes', 'A panel slides in beside the covers; tick as many as you like. The lists still work as now.'],
+  ['C', 'Every click toggles, and a sentence says what you see', 'No Ctrl: a click adds, a second click removes. The sentence above the covers reads the filter out.']
+];
+/* D is kept apart from S1_VARIANTS, which give the options of the question f1 */
+const S1_TABS = S1_VARIANTS.concat([
+  ['D', 'Your proposal: Filters button, trail, stopwatch', 'From 27 November: an outlined Filters button brings in B’s panel and the sentence, its arrow opens and closes the panel. The trail and a stopwatch go back.']
+]);
+const S1 = { variant: 'A', f: emptyF(), panelOpen: false, prev: new Set(), app: null };
+function s1Pick(kind, v, ev) {
+  if (S1.variant === 'D') { dPick(kind, v); return; }
+  if (S1.variant === 'C' || ev.ctrlKey || ev.metaKey) { toggleF(S1.f, kind, v); }
+  else { const only = countF(S1.f) === 1 && S1.f[kind].has(v); S1.f = emptyF(); if (!only) { S1.f[kind].add(v); } }
+  s1Render();
+}
+function s1Act(act, el) {
+  if (S1.variant === 'D') { dAct(act, el); return; }
+  if (act === 'rm') { S1.f[el.dataset.k].delete(el.dataset.v); }
+  else if (act === 'clear') { S1.f = emptyF(); }
+  else if (act === 'panel') { S1.panelOpen = !S1.panelOpen; }
+  else if (act === 'chk') { toggleF(S1.f, el.dataset.k, el.dataset.v); }
+  else { throw new Error('unknown action ' + act); }
+  s1Render();
+}
+function kicon(k) { return icon(KIND_ICON[k], 'ki'); }
+function chipsHtml(f, prev) {
+  return KINDS.filter(function (k) { return f[k].size > 0; }).map(function (k) {
+    return '<span class="cgroup">' + kicon(k) + Array.from(f[k]).map(function (v, i) {
+      return (i > 0 ? '<i class="or">or</i>' : '') + '<span class="chip' + (prev.has(k + ':' + v) ? '' : ' new') + '">' + esc(fLabel(k, v)) + '<button class="cx" data-act="rm" data-k="' + k + '" data-v="' + esc(v) + '" title="Remove ' + esc(fLabel(k, v)) + '">✕</button></span>';
+    }).join('') + '</span>';
+  }).join('<i class="and">and</i>') + (countF(f) > 1 ? '<button class="clearall" data-act="clear">✕ all</button>' : '');
+}
+function facetCount(f, k, v) { const g = copyF(f); g[k] = new Set([v]); return countWhere(matchF(g)); }
+function fpRow(f, k, v) {
+  const c = facetCount(f, k, v);
+  return '<button class="fp-row' + (c === 0 && !f[k].has(v) ? ' zero' : '') + '" data-act="chk" data-k="' + k + '" data-v="' + esc(v) + '"><i class="box' + (f[k].has(v) ? ' on' : '') + '"></i><span>' + esc(fLabel(k, v)) + '</span><small>' + c + '</small></button>';
+}
+function panelHtml(f) {
+  const noArtist = copyF(f); noArtist.artist = new Set();
+  const counts = new Map();
+  ALBUMS.filter(matchF(noArtist)).forEach(function (a) { if (!NOT_PEOPLE.includes(a.artist)) { counts.set(a.artist, (counts.has(a.artist) ? counts.get(a.artist) : 0) + 1); } });
+  const top = Array.from(counts.keys()).sort(function (x, y) { return counts.get(y) - counts.get(x) || x.localeCompare(y); }).slice(0, 12);
+  f.artist.forEach(function (n) { if (!top.includes(n)) { top.push(n); } });
+  return '<div class="fp-h">Genres</div>' + GENRE_LIST.map(function (g) { return fpRow(f, 'genre', g.name); }).join('')
+    + '<div class="fp-h">Decades</div>' + DECADES.map(function (d) { return fpRow(f, 'decade', d); }).join('')
+    + '<div class="fp-h">Artists, the biggest here</div>' + top.map(function (n) { return fpRow(f, 'artist', n); }).join('')
+    + '<p class="fp-note">Inside one group a record needs any one tick; across groups it needs one from each.</p>';
+}
+function sentenceHtml(f, n, prev, icons) {
+  const part = function (k) {
+    return Array.from(f[k]).map(function (v) { return '<button class="pill' + (prev.has(k + ':' + v) ? '' : ' new') + '" data-act="rm" data-k="' + k + '" data-v="' + esc(v) + '" title="Take it out">' + (icons ? kicon(k) : '') + esc(fLabel(k, v)) + '<i>✕</i></button>'; }).join('<span class="w">or</span>');
+  };
+  let h = '<div class="sentence"><span class="w">Showing</span>';
+  h += f.genre.size > 0 ? part('genre') + '<span class="w">records</span>' : '<span class="w">all records</span>';
+  if (f.artist.size > 0) { h += '<span class="w">by</span>' + part('artist'); }
+  if (f.decade.size > 0) { h += '<span class="w">from the</span>' + part('decade'); }
+  return h + '<span class="n">· ' + plural(n, 'record', 'records') + '</span></div>';
+}
+function s1Render() {
+  if (S1.variant === 'D') { dRender(); return; }
+  const app = S1.app, f = S1.f;
+  app.setPred(matchF(f)); app.setMarks(f);
+  app.insets.left = S1.variant === 'B' && S1.panelOpen ? 236 : 0;
+  app.relayout();
+  const cnt = '<small class="cnt">' + app.shown + ' of ' + ALBUMS.length + '</small>';
+  if (S1.variant === 'A') {
+    app.chipSlot.innerHTML = (countF(f) === 0 ? '<span class="hint">All records. Click a genre, artist or decade; Ctrl-click adds.</span>' : chipsHtml(f, S1.prev)) + cnt;
+  } else if (S1.variant === 'B') {
+    app.chipSlot.innerHTML = '<button class="fbtn' + (S1.panelOpen ? ' on' : '') + '" data-act="panel">' + icon('funnel', '') + 'Filters' + (countF(f) > 0 ? ' · ' + countF(f) : '') + '</button>'
+      + (countF(f) > 0 ? '<span class="fsum">' + esc(summary(f)) + '</span><button class="cx" data-act="clear" title="Clear all filters">✕</button>' : '') + cnt;
+    const panel = app.lslot.querySelector('.fpanel');
+    assert(panel !== null, 'variant B has its panel');
+    const top = panel.scrollTop;
+    panel.innerHTML = panelHtml(f);
+    panel.scrollTop = top;
+    panel.classList.toggle('open', S1.panelOpen);
+  } else {
+    app.chipSlot.innerHTML = (countF(f) > 0 ? '<button class="clearall" data-act="clear">✕ show all</button>' : '<span class="hint">Click to add, click again to remove.</span>') + cnt;
+    app.bslot.innerHTML = sentenceHtml(f, app.shown, S1.prev, false);
+  }
+  S1.prev = fKeys(f);
+}
+function s1SetVariant(v) {
+  S1.variant = v; S1.f = emptyF(); S1.panelOpen = false; S1.prev = new Set();
+  const app = S1.app;
+  app.bslot.innerHTML = ''; app.lslot.innerHTML = v === 'B' || v === 'D' ? '<div class="fpanel"></div>' : '';
+  app.botslot.innerHTML = v === 'D' ? '<div class="dhist"><div class="hstrip"></div></div>' : '';
+  app.chipSlot.innerHTML = v === 'D' ? '<button class="dhbtn" data-act="dhist">' + icon('stopwatch', '') + icon('chev', 'chev') + '</button><nav class="crumbs"></nav><small class="cnt"></small>' : '';
+  app.insets.left = 0; app.insets.bottom = 0; app.botslot.style.left = '';
+  app.setScrolls(v === 'D', v === 'D' ? 72 : 10);
+  if (v === 'D') { dReset(); }
+  markVariant(1, v); s1Render(); saveState();
+}
+
+/* D: his proposal of 27 November (Backlog D08 and D09). The Filters button is only outlined while no filter is on; it brings in
+   B's panel and the sentence (with the chips' icons), its arrow opens and closes the panel alone. Ticks and plain clicks in the
+   lists both make steps in the trail, which stays for going back; the stopwatch beside the trail slides out the history.
+   With every filter off the covers keep a fixed size and the whole library scrolls. */
+const SD = { steps: [], album: null, hist: [], hi: 0, tools: false, panel: false, histOpen: false, crumbTok: 0, lastLen: 0, prev: new Set() };
+function dSnap() { return { steps: SD.steps.map(function (s) { return { kind: s.kind, value: s.value }; }), album: SD.album }; }
+function dReset() { SD.steps = []; SD.album = null; SD.tools = false; SD.panel = false; SD.histOpen = false; SD.lastLen = 0; SD.prev = new Set(); SD.hist = [dSnap()]; SD.hi = 0; }
+function dCommit() {
+  if (SD.album !== null && !matchF(stepsF(SD.steps))(SD.album)) { SD.album = null; }
+  SD.hist = SD.hist.slice(0, SD.hi + 1); SD.hist.push(dSnap()); SD.hi = SD.hist.length - 1;
+  dRender();
+}
+function dStep(k, v) { return SD.steps.findIndex(function (s) { return s.kind === k && s.value === v; }); }
+/* in the lists a plain click narrows by its kind: it replaces that kind's steps (in the place of the first) and keeps the others */
+function dPick(kind, v) {
+  const same = SD.steps.filter(function (s) { return s.kind === kind; });
+  if (same.length === 1 && same[0].value === v) { return; }
+  const out = [];
+  let placed = false;
+  SD.steps.forEach(function (s) { if (s.kind !== kind) { out.push(s); } else if (!placed) { out.push({ kind: kind, value: v }); placed = true; } });
+  if (!placed) { out.push({ kind: kind, value: v }); }
+  SD.steps = out; dCommit();
+}
+function dCover(a) { if (a === SD.album) { return; } SD.album = a; dCommit(); }
+function dAct(act, el) {
+  if (act === 'dtools') { SD.tools = !SD.tools; SD.panel = SD.tools; dRender(); }
+  else if (act === 'dpanel') { if (SD.tools) { SD.panel = !SD.panel; } else { SD.tools = true; SD.panel = true; } dRender(); }
+  else if (act === 'dhist') { SD.histOpen = !SD.histOpen; dRender(); }
+  else if (act === 'chk') { const i = dStep(el.dataset.k, el.dataset.v); if (i >= 0) { SD.steps.splice(i, 1); } else { SD.steps.push({ kind: el.dataset.k, value: el.dataset.v }); } dCommit(); }
+  else if (act === 'rm') { const i = dStep(el.dataset.k, el.dataset.v); assert(i >= 0, 'the pill names a step'); SD.steps.splice(i, 1); dCommit(); }
+  else if (act === 'crumb') { const i = Number(el.dataset.i); SD.steps = i < 0 ? [] : SD.steps.slice(0, i + 1); dCommit(); }
+  else if (act === 'crumbx') { SD.steps.splice(Number(el.dataset.i), 1); dCommit(); }
+  else if (act === 'albumx') { SD.album = null; dCommit(); }
+  else if (act === 'snap') { SD.hi = Number(el.dataset.i); const sn = SD.hist[SD.hi]; SD.steps = sn.steps.map(function (s) { return { kind: s.kind, value: s.value }; }); SD.album = sn.album; dRender(); }
+  else { throw new Error('unknown action ' + act); }
+}
+function dRender() {
+  const app = S1.app, f = stepsF(SD.steps), n = countF(f);
+  app.setPred(matchF(f)); app.setMarks(f);
+  app.insets.left = SD.tools && SD.panel ? 236 : 0; app.insets.bottom = SD.histOpen ? 92 : 0;
+  app.relayout(); app.select(SD.album);
+  /* top bar: the stopwatch, the trail, the count */
+  const hb = app.chipSlot.querySelector('.dhbtn');
+  assert(hb !== null, 'variant D has its stopwatch');
+  hb.classList.toggle('open', SD.histOpen); hb.title = SD.histOpen ? 'Close the history' : 'Open the history: every view you passed through';
+  app.chipSlot.querySelector('.cnt').textContent = app.shown + ' of ' + ALBUMS.length;
+  renderCrumbs(app.chipSlot, crumbItems(SD.steps, SD.album), SD);
+  /* above the covers: the Filters button with its arrow, then the sentence */
+  const open = SD.tools && SD.panel;
+  app.bslot.innerHTML = '<span class="dfbtn' + (n > 0 ? ' on' : '') + '"><button data-act="dtools" title="' + (SD.tools ? 'Put the panel and the sentence away' : 'Bring in the panel and the sentence') + '">' + icon('funnel', '') + 'Filters' + (n > 0 ? ' · ' + n : '') + '</button>'
+    + '<button class="darr' + (open ? ' open' : '') + '" data-act="dpanel" title="' + (open ? 'Close the panel' : 'Open the panel') + '">' + icon('chev', '') + '</button></span>'
+    + (SD.tools ? sentenceHtml(f, app.shown, SD.prev, true) : '');
+  const panel = app.lslot.querySelector('.fpanel');
+  assert(panel !== null, 'variant D has its panel');
+  const top = panel.scrollTop;
+  panel.innerHTML = panelHtml(f);
+  panel.scrollTop = top;
+  panel.classList.toggle('open', open);
+  const wrap = app.botslot.querySelector('.dhist');
+  assert(wrap !== null, 'variant D has its history');
+  wrap.classList.toggle('open', SD.histOpen);
+  app.botslot.style.left = open ? '228px' : '';   /* the history stands beside the panel, not over it */
+  if (SD.histOpen) { fillStrip(wrap.querySelector('.hstrip'), SD.hist, SD.hi, SD.hist.length > SD.lastLen, app); SD.lastLen = SD.hist.length; }
+  SD.prev = fKeys(f);
+}
+const s1Li = function (k, v) { return function () { return S1.app.listItems[k].get(v); }; };
+const s1Q = function (sel) { return function () { return S1.app.root.querySelector(sel); }; };
+const S1_DEMOS = {
+  A: async function (tok) {
+    s1SetVariant('A'); narr(1, 'A. Chips that add up. Watch the top bar and the covers.'); await dsleep(tok, 1800);
+    narr(1, 'A plain click on Funk: the filter is Funk alone, and the covers zoom in.'); await demoClick(tok, s1Li('genre', 'Funk'), false); await dsleep(tok, 2200);
+    narr(1, 'Ctrl-click on Disco adds a second genre: Funk or Disco. More covers come in.'); await demoClick(tok, s1Li('genre', 'Disco'), true); await dsleep(tok, 2400);
+    narr(1, 'Ctrl-click on the ' + DEMO.dec + 's in the ruler: another kind, so both must hold: (Funk or Disco) and ' + DEMO.dec + 's.'); await demoClick(tok, s1Li('decade', DEMO.dec), true); await dsleep(tok, 2800);
+    narr(1, '✕ on Funk widens again: Disco and the ' + DEMO.dec + 's.'); await demoClick(tok, s1Q('[data-act="rm"][data-k="genre"][data-v="Funk"]'), false); await dsleep(tok, 2400);
+    narr(1, 'A plain click on House replaces everything: House alone.'); await demoClick(tok, s1Li('genre', 'House'), false); await dsleep(tok, 2400);
+    narr(1, 'Your turn: click and Ctrl-click in Artists, Genres and the decade ruler at the right of the covers.');
+  },
+  B: async function (tok) {
+    s1SetVariant('B'); narr(1, 'B. A filter panel with checkboxes. Watch the left edge of the covers.'); await dsleep(tok, 1800);
+    narr(1, 'The Filters button opens the panel beside the covers; the covers make room.'); await demoClick(tok, s1Q('[data-act="panel"]'), false); await dsleep(tok, 1800);
+    narr(1, 'Tick Funk.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="genre"][data-v="Funk"]'), false); await dsleep(tok, 1800);
+    narr(1, 'Tick Disco too: Funk or Disco. The small numbers say what each tick would give.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="genre"][data-v="Disco"]'), false); await dsleep(tok, 2400);
+    narr(1, 'Tick the ' + DEMO.dec + 's: another group, so both must hold.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="decade"][data-v="' + DEMO.dec + '"]'), false); await dsleep(tok, 2400);
+    narr(1, 'Untick Funk to widen.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="genre"][data-v="Funk"]'), false); await dsleep(tok, 2200);
+    narr(1, 'Close the panel: the top bar keeps a short summary, with ✕ to clear.'); await demoClick(tok, s1Q('[data-act="panel"]'), false); await dsleep(tok, 2400);
+    narr(1, 'Your turn: the panel ticks any number; in the lists a click replaces and Ctrl-click adds.');
+  },
+  C: async function (tok) {
+    s1SetVariant('C'); narr(1, 'C. No Ctrl: every click adds, a second click removes. Watch the sentence above the covers.'); await dsleep(tok, 2000);
+    narr(1, 'Click Funk: “Showing Funk records”.'); await demoClick(tok, s1Li('genre', 'Funk'), false); await dsleep(tok, 2000);
+    narr(1, 'Click Disco: “Funk or Disco records”.'); await demoClick(tok, s1Li('genre', 'Disco'), false); await dsleep(tok, 2000);
+    narr(1, 'Click the ' + DEMO.dec + 's in the ruler: “… from the ' + DEMO.dec + 's”.'); await demoClick(tok, s1Li('decade', DEMO.dec), false); await dsleep(tok, 2200);
+    narr(1, 'Click Funk again in the list: it leaves.'); await demoClick(tok, s1Li('genre', 'Funk'), false); await dsleep(tok, 2200);
+    narr(1, 'Or click a word in the sentence to take it out.'); await demoClick(tok, s1Q('.pill[data-k="decade"]'), false); await dsleep(tok, 2200);
+    narr(1, 'Your turn: click anything in Artists, Genres or the ruler.');
+  },
+  D: async function (tok) {
+    s1SetVariant('D'); narr(1, 'D. Your proposal. No filter is on, so the Filters button is only outlined, and the whole library scrolls.'); await dsleep(tok, 2400);
+    S1.app.grid.scrollTo({ top: 900, behavior: 'smooth' }); await dsleep(tok, 1800);
+    S1.app.grid.scrollTo({ top: 0, behavior: 'smooth' }); await dsleep(tok, 1200);
+    narr(1, 'Click the Filters button: B’s panel slides in, and the sentence appears beside the button.'); await demoClick(tok, s1Q('[data-act="dtools"]'), false); await dsleep(tok, 2200);
+    narr(1, 'Tick Funk, with a plain click. The button fills in, and the trail in the top bar notes the step.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="genre"][data-v="Funk"]'), false); await dsleep(tok, 2400);
+    narr(1, 'Tick Disco too: Funk or Disco. The sentence carries the chips’ icons.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="genre"][data-v="Disco"]'), false); await dsleep(tok, 2400);
+    narr(1, 'Tick the ' + DEMO.dec + 's: another group, so both must hold.'); await demoClick(tok, s1Q('[data-act="chk"][data-k="decade"][data-v="' + DEMO.dec + '"]'), false); await dsleep(tok, 2400);
+    narr(1, 'The arrow on the button closes the panel; the sentence stays, and the covers take the room back.'); await demoClick(tok, s1Q('[data-act="dpanel"]'), false); await dsleep(tok, 2400);
+    narr(1, 'In the lists a plain click still narrows: ' + DEMO.artist + ' in Artists.'); await demoClick(tok, s1Li('artist', DEMO.artist), false); await dsleep(tok, 2400);
+    narr(1, 'Going back with the trail: click Disco in it, and the steps after it go.'); await demoClick(tok, s1Q('[data-act="crumb"][data-i="1"]'), false); await dsleep(tok, 2600);
+    narr(1, 'The stopwatch beside the trail slides out the history: every view you passed through.'); await demoClick(tok, s1Q('[data-act="dhist"]'), false); await dsleep(tok, 2600);
+    narr(1, 'Click a snapshot to go back to it, here the view with ' + DEMO.artist + '.'); await demoClick(tok, s1Q('[data-act="snap"][data-i="4"]'), false); await dsleep(tok, 2800);
+    narr(1, '“All records” in the trail turns every filter off: the button is outlined again, and the library scrolls.'); await demoClick(tok, s1Q('[data-act="crumb"][data-i="-1"]'), false); await dsleep(tok, 2600);
+    narr(1, 'The Filters button puts the panel and the sentence away; the stopwatch closes the history.'); await demoClick(tok, s1Q('[data-act="dtools"]'), false); await dsleep(tok, 1400);
+    await demoClick(tok, s1Q('[data-act="dhist"]'), false); await dsleep(tok, 1800);
+    narr(1, 'Your turn: tick in the panel, click in the lists, go back with the trail or the stopwatch.');
+  }
+};
+
+/* ---------- 2. going back ---------- */
+const S2_VARIANTS = [
+  ['A', 'Breadcrumb trail', 'The trail shows how you got here. Click a step to go back to it; ✕ drops only that step, which widens.'],
+  ['B', 'Back and forward, with snapshots', 'Like a web browser, plus a strip of small pictures of each view you passed through.'],
+  ['C', 'Zoom levels', 'Each click zooms in one level. − (or Ctrl + wheel) zooms out one level, + zooms back in.']
+];
+const S2 = { variant: 'A', steps: [], album: null, hist: [], hi: 0, redo: [], app: null, crumbTok: 0, lastLen: 0, lastWheel: 0 };
+function stepsF(steps) { const f = emptyF(); steps.forEach(function (s) { f[s.kind].add(s.value); }); return f; }
+function snapNow() { return { steps: S2.steps.map(function (s) { return { kind: s.kind, value: s.value }; }), album: S2.album }; }
+function s2Commit() { S2.redo = []; S2.hist = S2.hist.slice(0, S2.hi + 1); S2.hist.push(snapNow()); S2.hi = S2.hist.length - 1; s2Render(); }
+function s2Restore(sn) { S2.steps = sn.steps.map(function (s) { return { kind: s.kind, value: s.value }; }); S2.album = sn.album; s2Render(); }
+function s2Pick(kind, v) {
+  const i = S2.steps.findIndex(function (s) { return s.kind === kind; });
+  if (i >= 0 && S2.steps[i].value === v) { return; }
+  if (i >= 0) { S2.steps[i] = { kind: kind, value: v }; } else { S2.steps.push({ kind: kind, value: v }); }
+  s2Commit();
+}
+function s2Act(act, el) {
+  const i = el === null || el.dataset.i === undefined ? null : Number(el.dataset.i);
+  if (act === 'crumb') { S2.steps = i < 0 ? [] : S2.steps.slice(0, i + 1); s2Commit(); }
+  else if (act === 'crumbx') { S2.steps.splice(i, 1); s2Commit(); }
+  else if (act === 'albumx') { S2.album = null; s2Commit(); }
+  else if (act === 'back') { if (S2.hi > 0) { S2.hi -= 1; s2Restore(S2.hist[S2.hi]); } }
+  else if (act === 'fwd') { if (S2.hi < S2.hist.length - 1) { S2.hi += 1; s2Restore(S2.hist[S2.hi]); } }
+  else if (act === 'snap') { S2.hi = i; s2Restore(S2.hist[i]); }
+  else if (act === 'zout') { if (S2.steps.length > 0) { S2.redo.push(S2.steps.pop()); s2Render(); } }
+  else if (act === 'zin') { if (S2.redo.length > 0) { S2.steps.push(S2.redo.pop()); s2Render(); } }
+  else if (act === 'zto') { while (S2.steps.length > i) { S2.redo.push(S2.steps.pop()); } while (S2.steps.length < i) { S2.steps.push(S2.redo.pop()); } s2Render(); }
+  else { throw new Error('unknown action ' + act); }
+}
+function stepLabel(s) { return fLabel(s.kind, s.value); }
+function s2Render() {
+  const app = S2.app;
+  const pred = matchF(stepsF(S2.steps));
+  if (S2.album !== null && !pred(S2.album)) { S2.album = null; }
+  app.setPred(pred); app.setMarks(stepsF(S2.steps));
+  app.insets.left = S2.variant === 'C' ? 140 : 0; app.insets.bottom = S2.variant === 'B' ? 92 : 0;
+  app.relayout(); app.select(S2.album);
+  app.chipSlot.innerHTML = '<span class="hint">In this part every click narrows further.</span><small class="cnt">' + app.shown + ' of ' + ALBUMS.length + '</small>';
+  if (S2.variant === 'A') { renderCrumbs(app.bslot, crumbItems(S2.steps, S2.album), S2); }
+  else if (S2.variant === 'B') { renderHistory(); }
+  else { renderZoom(); }
+}
+function crumbItems(steps, album) {
+  const items = [{ key: 'root', root: true }];
+  steps.forEach(function (s, i) { items.push({ key: s.kind + ':' + s.value, i: i, kind: s.kind, label: stepLabel(s) }); });
+  if (album !== null) { items.push({ key: 'album:' + album.id, album: true, kind: 'album', label: album.title }); }
+  return items;
+}
+/* the trail in slot (section 2 A: above the covers; 1 D: in the top bar); st.crumbTok lets a newer trail win */
+async function renderCrumbs(slot, items, st) {
+  let nav = slot.querySelector('.crumbs');
+  if (nav === null) { slot.innerHTML = '<nav class="crumbs"></nav>'; nav = slot.querySelector('.crumbs'); }
+  const newKeys = items.map(function (x) { return x.key; });
+  const olds = Array.from(nav.querySelectorAll('.crumb'));
+  const oldKeys = olds.map(function (e) { return e.dataset.key; });
+  const tok = ++st.crumbTok;
+  const leaving = olds.filter(function (e) { return !newKeys.includes(e.dataset.key); });
+  if (leaving.length > 0) {
+    leaving.forEach(function (e) { e.classList.add('out'); const sep = e.previousElementSibling; if (sep !== null) { sep.classList.add('out'); } });
+    await sleep(320);
+    if (tok !== st.crumbTok) { return; }
+  }
+  const last = items.length - 1;
+  nav.innerHTML = items.map(function (it, n) {
+    const cls = 'crumb' + (it.root ? ' root' : '') + (n === last ? ' cur' : '') + (oldKeys.includes(it.key) ? '' : ' new');
+    const sep = n === 0 ? '' : '<span class="sep">›</span>';
+    if (it.root) { return '<span class="' + cls + '" data-key="root"><button data-act="crumb" data-i="-1" title="Back to all records">' + icon('grid', '') + '<span>All records</span></button></span>'; }
+    if (it.album) { return sep + '<span class="' + cls + '" data-key="' + esc(it.key) + '"><button title="' + esc(it.label) + '">' + icon('disc', '') + '<span>' + esc(it.label) + '</span></button><button class="cx" data-act="albumx" title="Drop this record">✕</button></span>'; }
+    return sep + '<span class="' + cls + '" data-key="' + esc(it.key) + '"><button data-act="crumb" data-i="' + it.i + '" title="Go back to this step">' + icon(KIND_ICON[it.kind], '') + '<span>' + esc(it.label) + '</span></button><button class="cx" data-act="crumbx" data-i="' + it.i + '" title="Drop only this step">✕</button></span>';
+  }).join('');
+}
+function snapLabel(sn) {
+  if (sn.album !== null) { return sn.album.title; }
+  if (sn.steps.length === 0) { return 'All records'; }
+  return sn.steps.map(stepLabel).join(' · ');
+}
+function drawThumb(cv, sn, app) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.fillStyle = '#171228'; x.fillRect(0, 0, W, H);
+  const list = app.sortedList(matchF(stepsF(sn.steps)));
+  if (list.length === 0) { return; }
+  const fit = fitGrid([list.length], W - 8, H - 8, 0, 70, 3);
+  const rowW = Math.min(fit.cols, list.length) * (fit.s + fit.gap) - fit.gap;
+  const ox = (W - rowW) / 2, oy = Math.max(4, (H - fit.h) / 2);
+  list.forEach(function (a, i) {
+    const px = ox + (i % fit.cols) * (fit.s + fit.gap), py = oy + Math.floor(i / fit.cols) * (fit.s + fit.gap);
+    if (py > H) { return; }
+    x.drawImage(ATLAS, a.col * TILE, a.row * TILE, TILE, TILE, px, py, fit.s, fit.s);
+    if (sn.album === a) { x.strokeStyle = '#9cc52c'; x.lineWidth = 3; x.strokeRect(px - 1.5, py - 1.5, fit.s + 3, fit.s + 3); }
+  });
+}
+function renderHistory() {
+  S2.app.bslot.innerHTML = '<span class="navb"><button data-act="back" title="Back (Alt+Left, or the mouse back button)"' + (S2.hi <= 0 ? ' disabled' : '') + '>◀</button><button data-act="fwd" title="Forward (Alt+Right)"' + (S2.hi >= S2.hist.length - 1 ? ' disabled' : '') + '>▶</button></span><span class="hpos">view ' + (S2.hi + 1) + ' of ' + S2.hist.length + '</span>';
+  let strip = S2.app.botslot.querySelector('.hstrip');
+  if (strip === null) { S2.app.botslot.innerHTML = '<div class="hstrip"></div>'; strip = S2.app.botslot.querySelector('.hstrip'); }
+  fillStrip(strip, S2.hist, S2.hi, S2.hist.length > S2.lastLen, S2.app);
+  S2.lastLen = S2.hist.length;
+}
+/* the snapshots of every view passed through (section 2 B, and 1 D behind the stopwatch) */
+function fillStrip(strip, hist, hi, grew, app) {
+  strip.innerHTML = hist.map(function (sn, i) {
+    return '<button class="snap' + (i === hi ? ' cur' : '') + (i > hi ? ' fwd' : '') + (grew && i === hist.length - 1 ? ' new' : '') + '" data-act="snap" data-i="' + i + '" title="' + esc(snapLabel(sn)) + '"><canvas width="184" height="104"></canvas><small>' + esc(snapLabel(sn)) + '</small></button>';
+  }).join('');
+  strip.querySelectorAll('canvas').forEach(function (cv, i) { drawThumb(cv, hist[i], app); });
+  const cur = strip.querySelector('.snap.cur');
+  strip.scrollTo({ left: Math.max(0, cur.offsetLeft - strip.clientWidth / 2 + 46), behavior: 'smooth' });
+}
+function renderZoom() {
+  let z = S2.app.lslot.querySelector('.zoom');
+  if (z === null) {
+    S2.app.lslot.innerHTML = '<div class="zoom"><button class="zbtn" data-act="zout" title="Widen: zoom out one level">−</button><div class="ztrack"><div class="zstops"></div><span class="zknob"></span></div><button class="zbtn" data-act="zin" title="Zoom back in one level">+</button><small>Ctrl + wheel over the covers works too</small></div>';
+    z = S2.app.lslot.querySelector('.zoom');
+  }
+  const stops = [{ label: 'All records', kind: null }].concat(S2.steps.map(function (s) { return { label: stepLabel(s), kind: s.kind }; }), S2.redo.slice().reverse().map(function (s) { return { label: stepLabel(s), kind: s.kind, ahead: true }; }));
+  const cur = S2.steps.length;
+  z.querySelector('.zstops').innerHTML = stops.map(function (s, i) {
+    return '<button class="zstop' + (i === cur ? ' cur' : '') + (s.ahead ? ' ahead' : '') + '" data-act="zto" data-i="' + i + '" title="' + (i < cur ? 'Zoom out to here' : i > cur ? 'Zoom back in to here' : 'You are here') + '"><i></i><span>' + esc(s.label) + '</span></button>';
+  }).join('');
+  z.querySelector('[data-act="zout"]').disabled = cur === 0;
+  z.querySelector('[data-act="zin"]').disabled = S2.redo.length === 0;
+  const curEl = z.querySelectorAll('.zstop')[cur];
+  z.querySelector('.zknob').style.transform = 'translateY(' + (curEl.offsetTop + curEl.offsetHeight / 2 - 11) + 'px)';
+}
+function s2Reset() { S2.steps = []; S2.album = null; S2.redo = []; S2.hist = [snapNow()]; S2.hi = 0; S2.lastLen = 0; }
+function s2SetVariant(v) {
+  S2.variant = v; s2Reset();
+  S2.app.bslot.innerHTML = ''; S2.app.lslot.innerHTML = ''; S2.app.botslot.innerHTML = '';
+  markVariant(2, v); s2Render(); saveState();
+}
+const s2Li = function (k, v) { return function () { return S2.app.listItems[k].get(v); }; };
+const s2Q = function (sel) { return function () { return S2.app.root.querySelector(sel); }; };
+async function s2Walk(tok, v) {
+  s2SetVariant(v);
+  narr(2, 'The same walk in each variant: Funk, then the ' + DEMO.dec + 's, then one artist, then a record.'); await dsleep(tok, 2000);
+  narr(2, 'Click Funk.'); await demoClick(tok, s2Li('genre', 'Funk'), false); await dsleep(tok, 1300);
+  narr(2, 'Then the ' + DEMO.dec + 's in the ruler.'); await demoClick(tok, s2Li('decade', DEMO.dec), false); await dsleep(tok, 1300);
+  narr(2, 'Then ' + DEMO.artist + ' in Artists.'); await demoClick(tok, s2Li('artist', DEMO.artist), false); await dsleep(tok, 1300);
+  narr(2, 'Then a record.'); await demoClick(tok, function () { return S2.app.covers.get(DEMO.album.id).el; }, false); await dsleep(tok, 1800);
+}
+const S2_DEMOS = {
+  A: async function (tok) {
+    await s2Walk(tok, 'A');
+    narr(2, '✕ on the ' + DEMO.dec + 's drops only that step: ' + DEMO.artist + '’s Funk records from every decade.'); await demoClick(tok, s2Q('[data-act="crumbx"][data-i="1"]'), false); await dsleep(tok, 2800);
+    narr(2, 'Click Funk in the trail: back to that point; the steps after it go.'); await demoClick(tok, s2Q('[data-act="crumb"][data-i="0"]'), false); await dsleep(tok, 2600);
+    narr(2, 'Click “All records”: the whole library again.'); await demoClick(tok, s2Q('[data-act="crumb"][data-i="-1"]'), false); await dsleep(tok, 2400);
+    narr(2, 'Your turn: click genres, decades, artists and records, then use the trail.');
+  },
+  B: async function (tok) {
+    await s2Walk(tok, 'B');
+    narr(2, '◀ goes back one view…'); await demoClick(tok, s2Q('[data-act="back"]'), false); await dsleep(tok, 1800);
+    narr(2, '…and one more.'); await demoClick(tok, s2Q('[data-act="back"]'), false); await dsleep(tok, 2000);
+    narr(2, 'Or click any snapshot in the strip: here, Funk.'); await demoClick(tok, s2Q('[data-act="snap"][data-i="1"]'), false); await dsleep(tok, 2400);
+    narr(2, '▶ goes forward again.'); await demoClick(tok, s2Q('[data-act="fwd"]'), false); await dsleep(tok, 2200);
+    narr(2, 'A new click after going back drops the views ahead, as in a web browser.'); await demoClick(tok, s2Li('genre', 'Disco'), false); await dsleep(tok, 2800);
+    narr(2, 'Your turn. The mouse back button and Alt+Left work here too.');
+  },
+  C: async function (tok) {
+    await s2Walk(tok, 'C');
+    narr(2, '− zooms out one level: the artist step goes and the covers shrink back in.'); await demoClick(tok, s2Q('[data-act="zout"]'), false); await dsleep(tok, 2600);
+    narr(2, 'Again: the ' + DEMO.dec + 's go.'); await demoClick(tok, s2Q('[data-act="zout"]'), false); await dsleep(tok, 2400);
+    narr(2, '+ zooms back in: the ' + DEMO.dec + 's return.'); await demoClick(tok, s2Q('[data-act="zin"]'), false); await dsleep(tok, 2400);
+    narr(2, 'Or click a level on the scale: All records.'); await demoClick(tok, s2Q('[data-act="zto"][data-i="0"]'), false); await dsleep(tok, 2400);
+    narr(2, 'Your turn. Ctrl + mouse wheel over the covers zooms out and in.');
+  }
+};
+
+/* ---------- 3. people lens ---------- */
+const S3 = { app: null, show: { p4: 'now', p5: 'now', p6: 'now', p7: 'now' }, focus: null, focusEl: null, cards: new Map(), items: new Map(), lines: new Map(), chain: Promise.resolve(), scroll: null, inner: null };
+function s3Do(fn) { S3.chain = S3.chain.then(fn); return S3.chain; }
+function avaHtml(name, i) {
+  return '<span class="pava"><span class="flip" style="--i:' + i + '"><span class="face fi" style="--h:' + (hashStr(name) % 360) + '">' + esc(initials(name)) + '</span><span class="face fc"><img src="' + latestAlbum(name).src + '" alt=""></span></span></span>';
+}
+function s3Build() {
+  const L = S3.app.people;
+  L.innerHTML = '<div class="pscroll"><div class="pinner"></div></div>';
+  S3.scroll = L.querySelector('.pscroll'); S3.inner = L.querySelector('.pinner');
+  PEOPLE_NOW.forEach(function (p, i) {
+    const b = document.createElement('button');
+    b.className = 'pcard'; b.dataset.act = 'focus'; b.dataset.name = p.name; b.title = 'Open ' + p.name;
+    b.innerHTML = avaHtml(p.name, Math.min(i, 40)) + '<span class="pt"><b>' + esc(p.name) + '</b><small>' + plural(p.albums.length, 'album', 'albums') + ' · Artist</small></span>';
+    S3.inner.appendChild(b);
+    S3.cards.set(p.name, { el: b, last: null });
+  });
+}
+function layoutCards() {
+  const W = S3.scroll.clientWidth - 24;
+  if (W <= 0) { return; }
+  const gap = 8, cols = Math.max(1, Math.floor((W + gap) / (190 + gap))), cw = (W - (cols - 1) * gap) / cols;
+  let i = 0;
+  const fresh = [];
+  PEOPLE_NOW.forEach(function (p) {
+    const c = S3.cards.get(p.name);
+    if (S3.show.p4 === 'alt' && NOT_PEOPLE.includes(p.name)) {
+      c.el.classList.add('gone');
+      if (c.last !== null) { c.el.style.transform = 'translate(' + c.last.x + 'px,' + c.last.y + 'px) scale(.4)'; }
+      return;
+    }
+    const pos = { x: (i % cols) * (cw + gap), y: Math.floor(i / cols) * (54 + gap) };
+    if (c.last === null) { c.el.style.transition = 'none'; fresh.push(c); }
+    c.el.style.width = cw + 'px'; c.el.style.transform = 'translate(' + pos.x + 'px,' + pos.y + 'px)'; c.el.classList.remove('gone');
+    c.last = pos; i += 1;
+  });
+  S3.inner.style.height = Math.ceil(i / cols) * (54 + gap) + 'px';
+  if (fresh.length > 0) { void S3.inner.offsetWidth; fresh.forEach(function (c) { c.el.style.transition = ''; }); }
+}
+/* people who share records with this one, read from track artists and featured artists */
+function collaborators(name) {
+  const m = new Map();
+  ALBUMS.forEach(function (a) {
+    const names = [a.artist];
+    a.tracks.forEach(function (t) { names.push(t.artist); t.feat.forEach(function (f) { names.push(f); }); });
+    if (!names.includes(name)) { return; }
+    uniq(names).forEach(function (n) {
+      if (n === name || NOT_PEOPLE.includes(n)) { return; }
+      if (!m.has(n)) { m.set(n, { name: n, recs: 0, feat: 0, comp: 0 }); }
+      const c = m.get(n);
+      c.recs += 1;
+      if (a.comp) { c.comp += 1; } else { c.feat += 1; }
+    });
+  });
+  return Array.from(m.values()).filter(function (c) { return BY_ARTIST.has(c.name); }).sort(function (x, y) { return y.recs - x.recs || x.name.localeCompare(y.name); });
+}
+function renderSides(animate) {
+  const fe = S3.focusEl;
+  const L = fe.querySelector('.fside.l'), Rr = fe.querySelector('.fside.r');
+  const anim = function (k) { return animate ? ' in" style="animation-delay:' + (k * 90) + 'ms' : ''; };
+  if (S3.show.p5 === 'now') {
+    const empty = function (k) { return '<div class="fsp empty' + anim(k) + '"><small>credits come with Discogs</small></div>'; };
+    L.innerHTML = '<div class="fsh">Credits</div>' + empty(0) + empty(1) + empty(2);
+    Rr.innerHTML = '<div class="fsh">Credits</div>' + empty(0) + empty(1) + empty(2);
+    return;
+  }
+  const co = collaborators(S3.focus).slice(0, 6);
+  const btn = function (c, k, arrow) {
+    const how = [];
+    if (c.feat > 0) { how.push('featured, ' + plural(c.feat, 'record', 'records')); }
+    if (c.comp > 0) { how.push('compilations, ' + c.comp); }
+    return '<button class="fsp' + anim(k) + '" data-act="focus" data-name="' + esc(c.name) + '" title="Move the focus to ' + esc(c.name) + '"><b>' + esc(c.name) + '</b><small>' + arrow + ' ' + c.recs + ' shared</small><small>' + esc(how.join(' · ')) + '</small></button>';
+  };
+  const none = '<div class="fsp empty"><small>nobody yet</small></div>';
+  L.innerHTML = '<div class="fsh">From track artists</div>' + (co.length > 0 ? co.slice(0, 3).map(function (c, k) { return btn(c, k, '←'); }).join('') : none);
+  Rr.innerHTML = '<div class="fsh">and featured</div>' + (co.length > 3 ? co.slice(3, 6).map(function (c, k) { return btn(c, k, '→'); }).join('') : none);
+}
+function buildFocus(name) {
+  const recs = BY_ARTIST.get(name);
+  assert(recs !== undefined, 'records of ' + name);
+  const years = uniq(recs.map(function (a) { return a.year; }));
+  const el = document.createElement('div');
+  el.className = 'focus';
+  el.innerHTML = '<div class="fscroll"><div class="finner"></div></div><div class="fside l"></div><div class="fside r"></div><div class="fcard">' + avaHtml(name, 0)
+    + '<b>' + esc(name) + '</b><small>' + plural(recs.length, 'record', 'records') + ', ' + plural(years.length, 'year', 'years') + '</small><small>not linked to Discogs</small><button data-act="unfocus">✕ all people</button></div>';
+  S3.app.people.appendChild(el);
+  S3.focusEl = el; S3.focus = name; S3.items = new Map(); S3.lines = new Map();
+  const inner = el.querySelector('.finner');
+  recs.forEach(function (a) {
+    const b = document.createElement('button');
+    b.className = 'fit pre'; b.dataset.act = 'fpick'; b.dataset.id = String(a.id); b.title = a.title + ', ' + a.year;
+    b.innerHTML = '<img src="' + a.src + '" alt=""><small></small>';
+    inner.appendChild(b);
+    S3.items.set(a.id, { el: b, a: a, pos: null, row: 0 });
+  });
+  renderSides(true);
+  positionFcard();
+  layoutFocus(true);
+}
+function positionFcard() { const fc = S3.focusEl.querySelector('.fcard'); fc.style.top = Math.max(48, S3.app.browse.clientHeight * 0.42 - fc.offsetHeight / 2) + 'px'; }
+function layoutFocus(first) {
+  const fe = S3.focusEl, sc = fe.querySelector('.fscroll'), inner = fe.querySelector('.finner');
+  const W = sc.clientWidth;
+  if (W <= 0) { return; }
+  const size = 62, g = 10, capH = 28, sideW = 150, gapC = 210;
+  const leftEdge = W / 2 - gapC / 2, rightStart = W / 2 + gapC / 2;
+  const capL = Math.max(1, Math.floor((leftEdge - sideW + g) / (size + g)));
+  const capR = Math.max(1, Math.floor((W - sideW - rightStart + g) / (size + g)));
+  const recs = Array.from(S3.items.values()).map(function (it) { return it.a; }).sort(function (x, y) { return y.year - x.year || x.id - y.id; });
+  const byDecade = S3.show.p6 === 'alt' && uniq(recs.map(function (a) { return a.year; })).length > 10;
+  const rows = [];
+  recs.forEach(function (a) { const key = byDecade ? decadeOf(a) + 's' : String(a.year); if (rows.length === 0 || rows[rows.length - 1].key !== key) { rows.push({ key: key, items: [] }); } rows[rows.length - 1].items.push(a); });
+  let y = 60;
+  const lineAt = [];
+  rows.forEach(function (row, ri) {
+    const left = row.items.filter(function (x, i) { return i % 2 === 1; }), right = row.items.filter(function (x, i) { return i % 2 === 0; });
+    const nLines = Math.max(1, Math.ceil(left.length / capL), Math.ceil(right.length / capR));
+    lineAt.push({ key: row.key, y: y });
+    right.forEach(function (a, j) { const it = S3.items.get(a.id); it.row = ri; it.pos = { x: rightStart + (j % capR) * (size + g), y: y + 14 + Math.floor(j / capR) * (size + capH) }; });
+    left.forEach(function (a, j) { const it = S3.items.get(a.id); it.row = ri; it.pos = { x: leftEdge - size - (j % capL) * (size + g), y: y + 14 + Math.floor(j / capL) * (size + capH) }; });
+    y += 14 + nLines * (size + capH) + 6;
+  });
+  inner.style.height = (y + 40) + 'px';
+  S3.items.forEach(function (it) {
+    it.el.querySelector('small').innerHTML = byDecade ? '<em>' + it.a.year + '</em> ' + esc(it.a.title) : esc(it.a.title);
+    const t = 'translate(' + it.pos.x.toFixed(1) + 'px,' + it.pos.y.toFixed(1) + 'px)';
+    if (first) { it.el.style.transition = 'none'; it.el.style.transform = t + ' scale(.5)'; it.el.classList.add('pre'); }
+    else { it.el.style.transform = t; }
+  });
+  const keep = new Set();
+  lineAt.forEach(function (l) {
+    keep.add(l.key);
+    let el = S3.lines.get(l.key);
+    const fresh = el === undefined;
+    if (fresh) { el = document.createElement('div'); el.className = 'frl gone'; el.innerHTML = '<span>' + esc(l.key) + '</span>'; inner.appendChild(el); S3.lines.set(l.key, el); el.style.transition = 'none'; }
+    el.style.width = (W - 2 * sideW) + 'px'; el.style.transform = 'translate(' + sideW + 'px,' + l.y + 'px)';
+    if (fresh) { void el.offsetWidth; el.style.transition = ''; el.classList.remove('gone'); }
+  });
+  S3.lines.forEach(function (el, k) { if (!keep.has(k)) { el.classList.add('gone'); S3.lines.delete(k); setTimeout(function () { el.remove(); }, 500); } });
+  if (first) {
+    void inner.offsetWidth;
+    S3.items.forEach(function (it) { it.el.style.transition = ''; it.el.style.transitionDelay = (150 + it.row * 45) + 'ms'; it.el.style.transform = 'translate(' + it.pos.x.toFixed(1) + 'px,' + it.pos.y.toFixed(1) + 'px)'; it.el.classList.remove('pre'); });
+    setTimeout(function () { S3.items.forEach(function (it) { it.el.style.transitionDelay = ''; }); }, 1600);
+  }
+}
+function flipCard(fc, from, to, extra) {
+  fc.style.transition = 'none';
+  fc.style.transform = 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + (from.width / to.width) + ',' + (from.height / to.height) + ')';
+  void fc.offsetWidth;
+  fc.style.transition = 'transform .7s var(--ease), opacity .7s';
+  fc.style.transform = 'none';
+  if (extra !== null) { fc.style.opacity = extra; }
+}
+async function openFocus(name) {
+  if (S3.focus === name) { return; }
+  if (S3.focus !== null) {
+    S3.focusEl.classList.add('fading'); await sleep(300); S3.focusEl.remove();
+    buildFocus(name); await sleep(900); return;
+  }
+  const card = S3.cards.get(name);
+  buildFocus(name);
+  const fc = S3.focusEl.querySelector('.fcard');
+  if (card !== undefined && !card.el.classList.contains('gone')) { flipCard(fc, card.el.getBoundingClientRect(), fc.getBoundingClientRect(), null); }
+  S3.scroll.classList.add('away');
+  await sleep(1000);
+}
+async function closeFocus() {
+  if (S3.focus === null) { return; }
+  const fe = S3.focusEl, card = S3.cards.get(S3.focus);
+  S3.items.forEach(function (it) { it.el.classList.add('pre'); });
+  fe.querySelectorAll('.frl, .fside').forEach(function (e) { e.style.opacity = '0'; });
+  const fc = fe.querySelector('.fcard');
+  S3.scroll.classList.remove('away');
+  if (card !== undefined && !card.el.classList.contains('gone')) {
+    const from = fc.getBoundingClientRect(), to = card.el.getBoundingClientRect();
+    fc.style.transition = 'transform .65s var(--ease), opacity .65s';
+    fc.style.transform = 'translate(' + (to.left - from.left) + 'px,' + (to.top - from.top) + 'px) scale(' + (to.width / from.width) + ',' + (to.height / from.height) + ')';
+    fc.style.opacity = '0';
+  } else { fc.style.opacity = '0'; }
+  await sleep(700);
+  fe.remove(); S3.focus = null; S3.focusEl = null;
+}
+function markShow(id) { document.querySelectorAll('[data-show="' + id + '"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S3.show[id]); }); }
+function setShow(id, v) {
+  S3.show[id] = v; markShow(id); saveState();
+  return s3Do(async function () {
+    if (id === 'p4' || id === 'p7') {
+      if (S3.focus !== null) { await closeFocus(); }
+      if (id === 'p7') { S3.app.people.classList.toggle('covers', S3.show.p7 === 'alt'); } else { layoutCards(); }
+      await sleep(800);
+    } else {
+      if (S3.focus !== IONE.name) { await openFocus(IONE.name); await sleep(400); }
+      if (id === 'p5') { renderSides(true); } else { layoutFocus(false); }
+      await sleep(800);
+    }
+  });
+}
+function s3Act(act, el) {
+  if (act === 'focus') { s3Do(function () { return openFocus(el.dataset.name); }); }
+  else if (act === 'unfocus') { s3Do(closeFocus); }
+  else if (act === 'fpick') { const a = ALBUMS[Number(el.dataset.id)]; S3.app.select(a); S3.items.forEach(function (it) { it.el.classList.toggle('sel', it.a === a); }); }
+  else { throw new Error('unknown action ' + act); }
+}
+function flashQ(id) { const q = $('q-' + id); q.classList.remove('flash'); void q.offsetWidth; q.classList.add('flash'); }
+const S3_DEMO = async function (tok) {
+  const ioneYears = uniq(BY_ARTIST.get(IONE.name).map(function (a) { return a.year; }));
+  const ioneDecades = uniq(BY_ARTIST.get(IONE.name).map(decadeOf));
+  for (const id of ['p4', 'p5', 'p6', 'p7']) { if (S3.show[id] !== 'now') { await setShow(id, 'now'); } }
+  await s3Do(closeFocus);
+  narr(3, 'People as in 0.3.0: “Various Artists” and “Unknown artist” are cards like everyone, and cards show initials.'); await dsleep(tok, 3000);
+  flashQ('p4'); narr(3, 'Hidden: those two cards leave and the others move up. Their records stay everywhere else.'); await setShow('p4', 'alt'); await dsleep(tok, 2600);
+  flashQ('p7'); narr(3, 'Covers of each person’s latest album instead of initials.'); await setShow('p7', 'alt'); await dsleep(tok, 2600);
+  narr(3, 'Open a person with a long career: one row per year, and the side columns empty, as now.');
+  await demoClick(tok, function () { return S3.cards.get(IONE.name).el; }, false); await s3Do(function () { return sleep(10); }); await dsleep(tok, 3200);
+  flashQ('p5'); narr(3, 'Side columns filled from track artists and featured artists, before any Discogs credits.'); await setShow('p5', 'alt'); await dsleep(tok, 3200);
+  flashQ('p6'); narr(3, 'The same career by decade: ' + ioneDecades.length + ' rows instead of ' + ioneYears.length + '.'); await setShow('p6', 'alt'); await dsleep(tok, 3200);
+  narr(3, 'Flip the Show switch beside each question to compare at your own pace.');
+};
+
+/* ---------- questions and answers ---------- */
+const SECTIONS = [
+  { n: 1, title: 'Several filters', intro: 'Today the last click sets the filter. Here are three ways to keep several at once, and D, your own proposal of 27 November. Pick a variant above the player and watch, then try it yourself.',
+    dim: 'The Sort / Group button at the top left of the covers follows your sketch. It is being built now and is shown here only so the pieces fit together.' },
+  { n: 2, title: 'Going back', intro: 'Going back to an earlier view, or widening what you see. Each variant replays the same walk (Funk, a decade, an artist, a record) and then goes back.',
+    dim: 'In this part every click narrows further, so there is something to go back from.' },
+  { n: 3, title: 'People lens', intro: 'Four questions left open since 0.3.0. Each has a Show switch: flip it and the player on the left changes. “now” is what 0.3.0 does.',
+    dim: 'As in your own files, these records carry no credits, so every person here is an Artist from the tags. The singer with the long career has 18 records.' }
+];
+const QUESTIONS = [
+  { id: 'f1', sec: 1, q: 'Which way of keeping several filters do you like best?', opts: S1_VARIANTS.map(function (v) { return [v[0] + '. ' + v[1], v[2]]; }).concat([['None of these yet', '']]) },
+  { id: 'f2', sec: 1, q: 'In A and B a plain click replaces the filter and Ctrl-click adds one. Would you rather have every click add, and a second click remove (as in C)?', opts: [['Plain click replaces, Ctrl-click adds', ''], ['Every click adds, a second click removes', ''], ['Not sure yet', '']] },
+  { id: 'f3', sec: 1, q: 'Two genres show records of either one (Funk or Disco); a genre and a decade show records that are both (Funk and ' + DEMO.dec + 's). Is that what you expect?', opts: [['Yes', ''], ['No (say what you expect below)', '']] },
+  { id: 'f4', sec: 1, q: 'D, your proposal: the Filters button, outlined until a filter is on, brings in the panel and the sentence; its arrow opens and closes the panel; the trail stays. Is this what you meant?', opts: [['Yes', ''], ['Nearly (say what to change below)', ''], ['No (say what you meant below)', '']] },
+  { id: 'f5', sec: 1, q: 'D’s stopwatch beside the trail, sliding out the history: is this what you meant?', opts: [['Yes', ''], ['Nearly (say what to change below)', ''], ['No (say what you meant below)', '']] },
+  { id: 'b1', sec: 2, q: 'Which way of going back do you like best?', opts: S2_VARIANTS.map(function (v) { return [v[0] + '. ' + v[1], v[2]]; }).concat([['A mix (say which below)', '']]) },
+  { id: 'b2', sec: 2, q: 'In the trail, ✕ on a step in the middle removes only that step and keeps the later ones (Funk › ' + DEMO.dec + 's › artist becomes Funk › artist). Is that right?', opts: [['Yes', ''], ['No, it should go back to the step before it', ''], ['Not sure', '']] },
+  { id: 'b3', sec: 2, q: 'Should the mouse back button (and Alt+Left) go back as well?', opts: [['Yes', ''], ['No', '']] },
+  { id: 'p4', sec: 3, q: 'Should “Various Artists” and “Unknown artist” be in People?', show: ['Shown (now)', 'Hidden'], opts: [['Keep them, as now', ''], ['Hide them from People (their records stay everywhere else)', '']] },
+  { id: 'p5', sec: 3, q: 'A person’s side columns: fill them now, or leave them until Discogs?', show: ['Empty until Discogs (now)', 'Filled from track artists'], opts: [['Fill them now from track artists and featured artists', ''], ['Leave them empty until Discogs brings credits', '']] },
+  { id: 'p6', sec: 3, q: 'A long career: one row per year, or grouped by decade?', show: ['One row per year (now)', 'By decade'], opts: [['One row per year, as now', ''], ['By decade, for people with more than about ten years', '']] },
+  { id: 'p7', sec: 3, q: 'People cards: initials or an album cover?', show: ['Initials (now)', 'Album cover'], opts: [['Initials, as now', ''], ['The cover of their latest album', '']] },
+  { id: 'x', sec: 3, q: 'Anything else about browsing, filters or people?', opts: [] }
+];
+const ANS = {};
+QUESTIONS.forEach(function (q) { ANS[q.id] = { opt: null, note: '' }; });
+
+/* his answers are kept in this browser (brief, 2026-11-26) */
+const STORE_KEY = 'coucou-study-browsing';
+let storeOk = true;
+let storeError = '';
+function saveState() {
+  if (!storeOk) { return; }
+  const data = { answers: ANS, s1: S1.variant, s2: S2.variant, show: S3.show, sec: currentSec };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+  catch (e) { storeOk = false; storeError = String(e.message); renderKeepNotes(); }
+}
+function loadState() {
+  let raw;
+  try { raw = localStorage.getItem(STORE_KEY); }
+  catch (e) { storeOk = false; storeError = String(e.message); return null; }
+  if (raw === null) { return null; }
+  const data = JSON.parse(raw);
+  QUESTIONS.forEach(function (q) {
+    const a = data.answers[q.id];
+    if (a === undefined) { return; }   /* a question added after his last visit */
+    assert(a.opt === null || (Number.isInteger(a.opt) && a.opt < q.opts.length), 'stored answer for ' + q.id);
+    ANS[q.id] = { opt: a.opt, note: String(a.note) };
+  });
+  return data;
+}
+function renderKeepNotes() {
+  document.querySelectorAll('.keepnote').forEach(function (el) {
+    el.classList.toggle('bad', !storeOk);
+    el.innerHTML = storeOk ? 'Your answers are kept in this browser, even after a reload.<button data-clear="1">Clear my answers</button>'
+      : 'This browser does not let the page keep your answers (' + esc(storeError) + '). Copy them before you close the page.';
+  });
+}
+function questionHtml(q) {
+  let h = '<div class="q" id="q-' + q.id + '"><p class="qt">' + esc(q.q) + '</p>';
+  if (q.show !== undefined) { h += '<div class="show"><span class="lab">Show</span><button data-show="' + q.id + '" data-v="now">' + esc(q.show[0]) + '</button><button data-show="' + q.id + '" data-v="alt">' + esc(q.show[1]) + '</button></div>'; }
+  if (q.opts.length > 0) { h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt" data-q="' + q.id + '" data-o="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div>'; }
+  return h + '<textarea data-note="' + q.id + '" placeholder="' + (q.opts.length > 0 ? 'Anything to add? (optional)' : 'Write here') + '"></textarea></div>';
+}
+function syncAnswers() {
+  document.querySelectorAll('.opt').forEach(function (b) { b.classList.toggle('on', ANS[b.dataset.q].opt === Number(b.dataset.o)); });
+  document.querySelectorAll('textarea[data-note]').forEach(function (t) { t.value = ANS[t.dataset.note].note; });
+}
+function stamp() { const d = new Date(); const p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function answersText() {
+  const lines = ['Coucou player study: Browsing (docs/studies/261126 Browsing.html), copied ' + stamp(), ''];
+  SECTIONS.forEach(function (s) {
+    lines.push('== ' + s.n + '. ' + s.title + ' ==');
+    QUESTIONS.filter(function (q) { return q.sec === s.n; }).forEach(function (q) {
+      const a = ANS[q.id];
+      lines.push('Q: ' + q.q);
+      if (q.opts.length > 0) {
+        if (a.opt === null) { lines.push('A: (no answer)'); }
+        else { const o = q.opts[a.opt]; lines.push('A: ' + o[0] + (o[1] === '' ? '' : ' (' + o[1] + ')')); }
+        if (a.note.trim() !== '') { lines.push('Note: ' + a.note.trim()); }
+      } else { lines.push('A: ' + (a.note.trim() === '' ? '(no answer)' : a.note.trim())); }
+      lines.push('');
+    });
+  });
+  return lines.join('\n');
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('gone'); setTimeout(function () { t.classList.add('gone'); }, 2600); }
+function copyAnswers() {
+  const text = answersText();
+  const showManual = function (why) { $('copyfail-msg').textContent = 'The browser did not copy (' + why + '). Select the text below and copy it.'; $('copyfail-text').value = text; $('copyfail').hidden = false; $('copyfail-text').select(); };
+  if (navigator.clipboard === undefined) { showManual('no clipboard access on this page'); return; }
+  navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard.'); }, function (e) { showManual(String(e.message)); });
+}
+
+/* ---------- page ---------- */
+let currentSec = 1;
+const played = { 1: false, 2: false, 3: false };
+function markVariant(sec, v) { document.querySelectorAll('#sec' + sec + ' .vtab').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); }
+function playSec(n) {
+  if (n === 1) { runDemo(S1_DEMOS[S1.variant]); }
+  else if (n === 2) { runDemo(S2_DEMOS[S2.variant]); }
+  else { runDemo(S3_DEMO); }
+}
+function showSec(n) {
+  currentSec = n; saveState();
+  [1, 2, 3].forEach(function (k) { $('sec' + k).hidden = k !== n; });
+  document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', Number(t.dataset.sec) === n); });
+  stopDemo();
+  if (!played[n]) { played[n] = true; setTimeout(function () { if (currentSec === n) { playSec(n); } }, 600); }
+}
+function buildSection(s, variants) {
+  const sec = $('sec' + s.n);
+  const vbar = sec.querySelector('.vbar');
+  vbar.innerHTML = variants === null
+    ? '<span class="vnote">Use the Show switch beside each question to see both options.</span><button class="replay" data-replay="3">▶ Play the tour</button>'
+    : variants.map(function (v) { return '<button class="vtab" data-v="' + v[0] + '"><b>' + v[0] + '</b><span>' + esc(v[1]) + '</span><small>' + esc(v[2]) + '</small></button>'; }).join('') + '<button class="replay" data-replay="' + s.n + '">▶ Play again</button>';
+  sec.querySelector('.qpanel').innerHTML = '<h2>' + esc(s.title) + '</h2><p class="intro">' + esc(s.intro) + '</p><p class="intro dim">' + esc(s.dim) + '</p>'
+    + QUESTIONS.filter(function (q) { return q.sec === s.n; }).map(questionHtml).join('')
+    + '<div class="qfoot"><button class="copybtn" data-copy="1">Copy my answers</button><span class="keepnote"></span></div>';
+}
+buildSection(SECTIONS[0], S1_TABS);
+buildSection(SECTIONS[1], S2_VARIANTS);
+buildSection(SECTIONS[2], null);
+
+S1.app = makeApp(document.querySelector('#sec1 .stage'), 'art', { pick: s1Pick, act: s1Act, cover: function (a) { if (S1.variant === 'D') { dCover(a); } else { S1.app.select(a); } } });
+S2.app = makeApp(document.querySelector('#sec2 .stage'), 'art', { pick: s2Pick, act: s2Act, cover: function (a) { S2.album = a; s2Commit(); } });
+S3.app = makeApp(document.querySelector('#sec3 .stage'), 'people', {
+  pick: function (k, v) { if (k === 'artist') { s3Do(function () { return openFocus(v); }); } else { narr(3, 'In this part only the People questions are live; click an artist or a card.'); } },
+  act: s3Act, cover: function () { throw new Error('the People lens has no cover grid'); }
+});
+S1.app.select(DEMO.album); S1.app.setPlaylist(DEMO.album);
+S2.app.select(DEMO.album); S2.app.setPlaylist(DEMO.album);
+const IONE_LATEST = latestAlbum(IONE.name);
+S3.app.select(IONE_LATEST); S3.app.setPlaylist(IONE_LATEST);
+s3Build();
+S3.app.onResize = function () { layoutCards(); if (S3.focusEl !== null) { layoutFocus(false); positionFcard(); } };
+
+S2.app.browse.addEventListener('wheel', function (ev) {
+  if (S2.variant !== 'C' || !ev.ctrlKey) { return; }
+  ev.preventDefault();
+  const now = performance.now();
+  if (now - S2.lastWheel < 450) { return; }
+  S2.lastWheel = now;
+  s2Act(ev.deltaY > 0 ? 'zout' : 'zin', null);
+}, { passive: false });
+document.querySelector('#sec2 .stage').addEventListener('mouseup', function (ev) {
+  if (S2.variant === 'B' && (ev.button === 3 || ev.button === 4)) { ev.preventDefault(); s2Act(ev.button === 3 ? 'back' : 'fwd', null); }
+});
+document.addEventListener('keydown', function (ev) {
+  if (currentSec === 2 && S2.variant === 'B' && ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); stopDemo(); s2Act(ev.key === 'ArrowLeft' ? 'back' : 'fwd', null); }
+});
+
+document.addEventListener('click', function (ev) {
+  const t = ev.target;
+  const tab = t.closest('.tab'); if (tab !== null) { showSec(Number(tab.dataset.sec)); return; }
+  const vt = t.closest('.vtab');
+  if (vt !== null) { const n = Number(vt.closest('.sec').id.slice(3)); if (n === 1) { S1.variant = vt.dataset.v; runDemo(S1_DEMOS[vt.dataset.v]); } else { S2.variant = vt.dataset.v; runDemo(S2_DEMOS[vt.dataset.v]); } return; }
+  const rp = t.closest('[data-replay]'); if (rp !== null) { playSec(Number(rp.dataset.replay)); return; }
+  const sh = t.closest('[data-show]'); if (sh !== null) { stopDemo(); setShow(sh.dataset.show, sh.dataset.v); return; }
+  const op = t.closest('.opt');
+  if (op !== null) { const a = ANS[op.dataset.q]; const o = Number(op.dataset.o); a.opt = a.opt === o ? null : o; syncAnswers(); saveState(); return; }
+  if (t.closest('[data-copy]') !== null) { copyAnswers(); return; }
+  if (t.closest('[data-closefail]') !== null) { $('copyfail').hidden = true; return; }
+  if (t.closest('[data-clear]') !== null) {
+    if (!window.confirm('Clear all your answers and notes on this page?')) { return; }
+    QUESTIONS.forEach(function (q) { ANS[q.id] = { opt: null, note: '' }; });
+    syncAnswers(); saveState(); toast('Your answers are cleared.');
+  }
+});
+document.addEventListener('input', function (ev) {
+  const t = ev.target;
+  if (t.dataset !== undefined && t.dataset.note !== undefined) { ANS[t.dataset.note].note = t.value; saveState(); }
+});
+
+/* start: restore what he chose last time, then play the first demo */
+const restored = loadState();
+renderKeepNotes();
+syncAnswers();
+if (restored !== null) {
+  /* coming back: show what he left, and let him press Play himself */
+  played[1] = true; played[2] = true; played[3] = true;
+  [1, 2, 3].forEach(function (n) { narr(n, 'Welcome back: your answers are as you left them. Press ▶ to watch the demo again.'); });
+  assert([1, 2, 3].includes(restored.sec), 'stored section');
+  assert(['A', 'B', 'C', 'D'].includes(restored.s1) && ['A', 'B', 'C'].includes(restored.s2), 'stored variants');
+  S1.variant = restored.s1; S2.variant = restored.s2;
+  ['p4', 'p5', 'p6', 'p7'].forEach(function (id) { assert(restored.show[id] === 'now' || restored.show[id] === 'alt', 'stored show ' + id); S3.show[id] = restored.show[id]; });
+}
+s1SetVariant(S1.variant);
+s2SetVariant(S2.variant);
+['p4', 'p5', 'p6', 'p7'].forEach(markShow);
+S3.app.people.classList.toggle('covers', S3.show.p7 === 'alt');
+layoutCards();
+showSec(restored === null ? 1 : restored.sec);
+</script>
+</body>
+</html>

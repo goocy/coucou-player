@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vortex material</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;700&family=Ubuntu:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #1d1426; --card: #241a30; --line: #3a2a4a; --text: #fbeefc; --dim: #b9a6cc; --on: #ff945a;
+  --display: "Grenze Gotisch", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--text);
+  font: 300 14px/1.4 Ubuntu, "Segoe UI", Arial, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+
+header { padding: 10px 20px 11px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 24px; }
+h1 { font: 500 31px/1.1 var(--display); margin: 0; }
+#how { margin: 0; color: var(--dim); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; min-height: 0; }
+#stage { position: relative; overflow: hidden; min-height: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tag { position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap; font-size: 13.5px;
+  color: rgba(251, 238, 252, .86); text-shadow: 0 1px 3px rgba(12, 0, 20, .8); }
+
+#side { border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; }
+h2 { font: 500 22px/1.1 var(--display); margin: 0 0 5px; }
+.note { margin: 0 0 9px; color: var(--dim); font-size: 13px; }
+section > :last-child { margin-bottom: 0; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { flex: 1; padding: 6px 8px; color: var(--dim); border-right: 1px solid var(--line); font-size: 13px; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: #3a2850; color: var(--on); }
+.hue { display: grid; grid-template-columns: 104px minmax(0, 1fr) 38px 34px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.hue .val { font-variant-numeric: tabular-nums; text-align: right; }
+.hue input { width: 100%; margin: 0; -webkit-appearance: none; appearance: none; height: 12px; border-radius: 6px; outline: none; cursor: pointer;
+  background: linear-gradient(to right, hsl(0 65% 50%), hsl(60 65% 50%), hsl(120 65% 50%), hsl(180 65% 50%), hsl(240 65% 50%), hsl(300 65% 50%), hsl(360 65% 50%)); }
+.hue input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 20px; border-radius: 5px; background: #fbeefc; border: 2px solid #1d1426; }
+.hue input::-moz-range-thumb { width: 14px; height: 18px; border-radius: 5px; background: #fbeefc; border: 2px solid #1d1426; }
+#hues.mute .hue input { opacity: .45; }
+.sw { width: 34px; height: 20px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+#own { padding: 6px 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--dim); font-size: 13px; }
+#own.on { background: #3a2850; color: var(--on); border-color: var(--on); }
+
+#err { position: fixed; left: 16px; right: 16px; bottom: 16px; padding: 12px 16px; background: #b00020; color: #fff; font: 13px/1.4 monospace;
+  white-space: pre-wrap; border-radius: 8px; display: none; z-index: 99; }
+
+/* narrow windows: the shapes on top, the controls below in three columns, and the page scrolls */
+@media (max-width: 1250px) {
+  html, body { height: auto; }
+  body { display: block; overflow: auto; }
+  main { display: block; }
+  #stage { height: 64vh; min-height: 520px; }
+  #side { border-left: 0; border-top: 1px solid var(--line); overflow: visible; display: grid; grid-template-columns: 1fr 1fr 1.35fr; align-items: stretch; }
+  .hue { grid-template-columns: 96px minmax(0, 1fr) 34px 30px; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vortex material</h1>
+  <p id="how">How it is made: your eight colour fills were measured from your PSD and turned into a shader that runs on the graphics card, so the material reacts to light and takes any colour. Nothing here is an image.</p>
+</header>
+<main>
+  <div id="stage"><canvas id="gl"></canvas></div>
+  <div id="side">
+    <section id="secMaterial">
+      <h2>Your material</h2>
+      <p class="note">Your sphere (top left) and three other shapes, all drawn by the shader. With the light fixed and your own colours, the sphere should look like your painting.</p>
+    </section>
+    <section id="secLight">
+      <h2>Light</h2>
+      <p class="note">The mouse is a light, 400 px above the screen. Away from it, the material shows as you painted it, a little darker (70 %).</p>
+      <div class="seg" id="lightSeg"><button data-light="mouse">Light follows the mouse</button><button data-light="fixed">Light fixed as in your painting</button></div>
+    </section>
+    <section id="secColour">
+      <h2>Colour</h2>
+      <p class="note">The shapes take the contrast colour, the background the main colour. Each fill keeps your lightness; only its hue moves.</p>
+      <div id="hues">
+        <label class="hue">Main colour <input type="range" id="hMain" min="0" max="359" step="1"><span class="val" id="vMain"></span><span class="sw" id="swMain"></span></label>
+        <label class="hue">Contrast colour <input type="range" id="hContrast" min="0" max="359" step="1"><span class="val" id="vContrast"></span><span class="sw" id="swContrast"></span></label>
+      </div>
+      <button id="own">Your own colours</button>
+    </section>
+  </div>
+</main>
+<div id="err"></div>
+
+<script>
+'use strict';
+/* No regular expressions anywhere (house rule); every assumption is asserted and a failure shows on the page. */
+function assert(cond, msg) { if (!cond) { throw new Error('Assertion failed: ' + msg); } }
+function showError(text) { const e = document.getElementById('err'); e.textContent = text; e.style.display = 'block'; }
+window.addEventListener('error', function (ev) { showError(ev.message + (ev.error && ev.error.stack ? '\n' + ev.error.stack : '')); });
+window.addEventListener('unhandledrejection', function (ev) { showError('Unhandled promise rejection: ' + (ev.reason && ev.reason.stack ? ev.reason.stack : String(ev.reason))); });
+const $ = function (id) { const el = document.getElementById(id); assert(el !== null, 'element #' + id); return el; };
+
+/* his matcap, fitted by fit_matcap.py from "Vortex shader A.psd" (copied from "261127 Vortex surface assets/matcap.js") */
+const VORTEX_MATCAP = {
+  "layers": [
+    {"label": "violet base", "layer": "Color Fill 1 copy 4", "colour": [0.52941, 0.14742, 0.46203], "light": false, "caps": []},
+    {"label": "magenta crescent", "layer": "Color Fill 1 copy 6", "colour": [0.93332, 0.09021, 0.4902], "light": false, "caps": [[-0.98874, 0.02783, -0.14705, 0.22918, 0.46512], [-0.26662, 0.12332, -0.95588, -0.4332, 0.76354]]},
+    {"label": "red-orange pool", "layer": "Color Fill 1 copy 3", "colour": [0.73725, 0.19094, 0.1012], "light": true, "caps": [[0.99837, -0.01677, 0.05453, 0.05495, 0.57916], [0.2152, 0.2665, 0.9395, 0.9561, -0.11513], [-0.08123, -0.59598, -0.79888, -1.11622, 1.3688]]},
+    {"label": "wine bands", "layer": "Color Fill 1 copy 8", "colour": [0.23139, 0.04538, 0.1198], "light": false, "caps": [[-0.05989, -0.41635, -0.90723, -0.93212, 0.19008], [0.03106, -0.15882, -0.98682, -0.45964, -1.44185], [0.05918, 0.5454, -0.83608, -0.92083, 0.24365]]},
+    {"label": "orange highlight", "layer": "Color Fill 1 copy 10", "colour": [1.0, 0.58134, 0.35299], "light": true, "caps": [[0.43896, -0.66768, 0.60126, 0.96109, 0.16971]]},
+    {"label": "pink highlight", "layer": "Color Fill 1 copy 9", "colour": [0.92157, 0.44315, 0.81961], "light": true, "caps": [[-0.41511, -0.57999, 0.70092, 0.96252, 0.22578], [-0.40111, -0.01338, -0.91593, -0.54155, 0.32207]]},
+    {"label": "orange rim", "layer": "Color Fill 1", "colour": [0.96078, 0.51197, 0.11304], "light": true, "caps": [[0.27071, 0.00082, -0.96266, -0.0691, 0.97998]]},
+    {"label": "pink rim", "layer": "Color Fill 1 copy 7", "colour": [0.92157, 0.44315, 0.81961], "light": true, "caps": [[-0.27033, 0.00023, -0.96277, -0.06821, 0.98352]]}
+  ],
+  "key": [0.52786, -0.8029, -0.27697],
+  "halfVector": [0.43896, -0.66768, 0.60126],
+  "meanLab": [0.44478, 0.12355, 0.00938],
+  "fit": {"meanOklab": 0.0209, "p95Oklab": 0.0454}
+};
+
+/* ---------- his eight fills bottom to top, each through a product of soft caps over the normal ---------- */
+const LAYERS = VORTEX_MATCAP.layers;
+const MAXCAPS = 24;
+assert(LAYERS.length === 8, 'eight layers in the fit');
+const capBuf = new Float32Array(MAXCAPS * 4); const layerBuf = new Float32Array(8 * 4);
+(function packCaps() {
+  let c = 0;
+  LAYERS.forEach(function (l, i) {
+    assert(l.caps.length <= 3, 'at most three caps a layer');
+    layerBuf.set([c, l.caps.length, 0, 0], i * 4);
+    l.caps.forEach(function (cap) {
+      assert(c < MAXCAPS, 'at most ' + MAXCAPS + ' caps');
+      const w = cap[4];
+      capBuf.set([cap[0] / w, cap[1] / w, cap[2] / w, 0.5 - cap[3] / w], c * 4);
+      c++;
+    });
+  });
+})();
+const H0 = VORTEX_MATCAP.halfVector;
+const OWN = VORTEX_MATCAP.meanLab;
+
+/* the user, 2026-11-27: "Light height 400, Unlit 0.7" */
+const LIGHT_HEIGHT = 400; const LIGHT_RADIUS = 480; const UNLIT = 0.7;
+const SS = 2;                 /* oversampling: four samples a pixel, averaged down */
+const RELIEF = 0.35; const RELIEF_TILE = 700;   /* the background's gentle relief, as in the Vortex surface study */
+const EASE = 8;               /* every change settles in about half a second */
+
+/* ---------- the page's state ---------- */
+const st = { light: 'mouse', main: 230, contrast: 40, own: false };
+let dirty = true;
+
+/* ---------- OKLab: his fills keep their lightness; their a and b move from his mean to a target hue at his chroma ---------- */
+function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function toSrgb(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+function labOf(rgb) {
+  const r = toLinear(rgb[0]); const g = toLinear(rgb[1]); const b = toLinear(rgb[2]);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function rgbOfLab(c) {
+  const l = Math.pow(c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2], 3);
+  const m = Math.pow(c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2], 3);
+  const s = Math.pow(c[0] - 0.0894841775 * c[1] - 1.2914855480 * c[2], 3);
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return lin.map(function (v) { return toSrgb(Math.min(1, Math.max(0, v))); });
+}
+function hslRgb(h, s, l) {
+  const a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(function (n) { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
+}
+/* tone 0 is the main colour (his lightness), tone 1 the contrast colour (lighter by 0.13, 1.15 times his chroma) */
+const TONES = [{ chroma: 1.0, dL: 0.0 }, { chroma: 1.15, dL: 0.13 }];
+const tone = [{ h: 0, c: 0, dL: 0 }, { h: 0, c: 0, dL: 0 }];
+function toneTarget(i) {
+  if (st.own) { return { h: Math.atan2(OWN[2], OWN[1]), c: Math.hypot(OWN[1], OWN[2]), dL: 0 }; }
+  const lab = labOf(hslRgb(i === 0 ? st.main : st.contrast, 0.65, 0.5));
+  return { h: Math.atan2(lab[2], lab[1]), c: Math.hypot(OWN[1], OWN[2]) * TONES[i].chroma, dL: TONES[i].dL };
+}
+function mapColour(rgb, i) {
+  const lab = labOf(rgb); const t = tone[i];
+  return rgbOfLab([lab[0] + t.dL, t.c * Math.cos(t.h) + lab[1] - OWN[1], t.c * Math.sin(t.h) + lab[2] - OWN[2]]);
+}
+const colBuf = [new Float32Array(32), new Float32Array(32)];
+function packColours() {
+  [0, 1].forEach(function (i) { LAYERS.forEach(function (l, k) { const c = mapColour(l.colour, i); colBuf[i].set([c[0], c[1], c[2], 0], k * 4); }); });
+}
+function cssRgb(c) { return 'rgb(' + c.map(function (v) { return Math.round(v * 255); }).join(', ') + ')'; }
+function paintSwatches() {
+  [['swMain', 0], ['swContrast', 1]].forEach(function (p) {
+    $(p[0]).style.background = 'linear-gradient(to right, ' + [0, 1, 4].map(function (k) { return cssRgb(mapColour(LAYERS[k].colour, p[1])); }).join(', ') + ')';
+  });
+}
+
+/* ---------- easing: hue along the shorter way round, chroma and lightness straight ---------- */
+function approach(cur, target, dt) { return cur + (target - cur) * (1 - Math.exp(-dt * EASE)); }
+function wrapAngle(a) { let x = a; while (x > Math.PI) { x -= 2 * Math.PI; } while (x < -Math.PI) { x += 2 * Math.PI; } return x; }
+function easeTones(dt) {
+  let moving = false;
+  [0, 1].forEach(function (i) {
+    const tg = toneTarget(i); const t = tone[i];
+    const dh = wrapAngle(tg.h - t.h);
+    t.h = wrapAngle(t.h + dh * (1 - Math.exp(-dt * EASE))); t.c = approach(t.c, tg.c, dt); t.dL = approach(t.dL, tg.dL, dt);
+    if (Math.abs(wrapAngle(tg.h - t.h)) + Math.abs(tg.c - t.c) + Math.abs(tg.dL - t.dL) < 2e-5) { t.h = tg.h; t.c = tg.c; t.dL = tg.dL; } else { moving = true; }
+  });
+  return moving;
+}
+function snapTones() { [0, 1].forEach(function (i) { const tg = toneTarget(i); tone[i].h = tg.h; tone[i].c = tg.c; tone[i].dL = tg.dL; }); }
+
+/* ---------- WebGL ---------- */
+const stage = $('stage');
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+assert(gl !== null, 'WebGL 2 is available in this browser');
+canvas.addEventListener('webglcontextlost', function () { showError('The graphics card dropped this page’s WebGL context. Reload the page.'); });
+
+const VS = '#version 300 es\nvoid main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }';
+
+/* the normal of a gentle generated relief for the background, drawn again only when the size changes */
+const FS_RELIEF = `#version 300 es
+precision highp float;
+uniform vec2 u_res; uniform vec2 u_fbo; uniform float u_tile;
+out vec4 o;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+float h(vec2 px) { vec2 q = px / u_tile; return noise(q) * 0.7 + noise(q * 2.1 + 3.7) * 0.3; }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_fbo.y - gl_FragCoord.y) * (u_res / u_fbo);
+  float e = 2.0 * u_res.x / u_fbo.x;
+  float h0 = h(px);
+  vec2 g = vec2(h(px + vec2(e, 0.0)) - h0, h(px + vec2(0.0, e)) - h0) / e * (0.12 * u_tile);
+  o = vec4(normalize(vec3(-g, 1.0)) * 0.5 + 0.5, 1.0);
+}`;
+
+/* the oversampled image, averaged down to the screen */
+const FS_DOWN = `#version 300 es
+precision highp float;
+uniform sampler2D u_src; uniform int u_ss;
+out vec4 o;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * u_ss;
+  vec4 s = vec4(0.0);
+  for (int y = 0; y < 4; y++) { if (y >= u_ss) { break; }
+    for (int x = 0; x < 4; x++) { if (x >= u_ss) { break; } s += texelFetch(u_src, b + ivec2(x, y), 0); } }
+  o = s / float(u_ss * u_ss);
+}`;
+
+/* the shapes as height fields with analytic normals (image axes: x right, y down, z toward the viewer); his fitted stack gives the colour */
+const FS_MAIN = `#version 300 es
+precision highp float;
+#define MAXCAPS ${MAXCAPS}
+uniform vec2 u_res;
+uniform vec4 u_cap[MAXCAPS]; uniform vec4 u_layer[8]; uniform vec4 u_col0[8]; uniform vec4 u_col1[8];
+uniform vec3 u_h0; uniform float u_unlit; uniform float u_relief; uniform sampler2D u_reliefTex;
+uniform vec4 u_light; uniform float u_lightK; uniform float u_fixed;
+uniform vec3 u_sphere; uniform vec4 u_ring; uniform vec4 u_pill; uniform vec3 u_pillR; uniform vec4 u_blob[3]; uniform vec2 u_blobK;
+uniform float u_aoR;
+out vec4 o;
+
+/* his eight fills, each through its caps, normal blending in his order (in the document's gamma, as Photoshop does) */
+vec3 matcap(vec3 n, int tone) {
+  vec3 col = tone == 0 ? u_col0[0].rgb : u_col1[0].rgb;
+  for (int i = 1; i < 8; i++) {
+    int c0 = int(u_layer[i].x); int nc = int(u_layer[i].y);
+    float m = 1.0;
+    for (int k = 0; k < 3; k++) {
+      if (k >= nc) { break; }
+      vec4 c = u_cap[c0 + k];
+      float x = clamp(dot(n, c.xyz) + c.w, 0.0, 1.0);
+      m *= x * x * (3.0 - 2.0 * x);
+    }
+    col = mix(col, tone == 0 ? u_col0[i].rgb : u_col1[i].rgb, m);
+  }
+  return col;
+}
+vec3 turn(vec3 v, vec3 a, vec3 b) {
+  vec3 ax = cross(a, b); float s = length(ax); float c = dot(a, b);
+  if (s < 1e-5) { return v; }
+  ax /= s;
+  return v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c);
+}
+/* the light turns his material toward itself; where it does not reach, the material stays as he painted it, at the unlit level;
+   fixed (u_fixed = 1) means every point uses his half vector at full strength, exactly his painting */
+vec3 shade(vec3 N, vec3 P, int tone) {
+  vec3 hsum = vec3(0.0); float lit = 0.0;
+  if (u_lightK > 0.0005) {
+    vec3 Lv = u_light.xyz - P; float d = length(Lv); vec3 L = Lv / d;
+    float w = u_lightK / (1.0 + d * d / (u_light.w * u_light.w)) * smoothstep(-0.2, 0.3, dot(N, L));
+    hsum += w * normalize(L + vec3(0.0, 0.0, 1.0));
+    lit += w;
+  }
+  vec3 hm = normalize(hsum + max(0.0, 1.0 - lit) * u_h0);
+  vec3 n0 = turn(N, normalize(mix(hm, u_h0, u_fixed)), u_h0);
+  float k = mix(u_unlit + (1.0 - u_unlit) * min(lit, 1.0), 1.0, u_fixed);
+  return pow(matcap(n0, tone), vec3(2.2)) * k;
+}
+/* each shape: how far inside its outline (sample px, negative outside), its normal, its height */
+struct Hit { float d; vec3 n; float h; };
+Hit sphereHit(vec2 p) {
+  vec2 q = (p - u_sphere.xy) / u_sphere.z; float r = length(q);
+  float z = sqrt(max(0.0, 1.0 - r * r));
+  return Hit((1.0 - r) * u_sphere.z, normalize(vec3(q, z)), z * u_sphere.z);
+}
+Hit ringHit(vec2 p) {
+  vec2 v = p - u_ring.xy; float L = max(length(v), 1e-4); vec2 u = v / L;
+  float d = L - u_ring.z; float r = u_ring.w;
+  float z = sqrt(max(0.0, r * r - d * d));
+  return Hit(r - abs(d), normalize(vec3(u * d, z + 1e-6)), z);
+}
+/* a stadium with a quarter-round edge of radius e and a gently domed top of D */
+Hit pillHit(vec2 p) {
+  vec2 a = u_pill.xy; vec2 ab = u_pill.zw - a;
+  float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  vec2 v = p - (a + ab * t); float L = max(length(v), 1e-4); vec2 u = v / L;
+  float rho = u_pillR.x; float e = u_pillR.y; float D = u_pillR.z;
+  float s = rho - L;
+  float se = clamp(s, 0.0, e);
+  float hE = sqrt(max(0.0, e * e - (e - se) * (e - se)));
+  float x = clamp(s / rho, 0.0, 1.0);
+  float dD = D * 2.0 * (1.0 - x) / rho;
+  return Hit(s, normalize(vec3(u * ((e - se) + dD * hE), hE + 1e-6)), hE + D * (1.0 - (1.0 - x) * (1.0 - x)));
+}
+/* three soft blobs merged: a sum of Gaussians cut at a level, its height the square root above the cut */
+Hit blobHit(vec2 p) {
+  float f = 0.0; vec2 g = vec2(0.0);
+  for (int i = 0; i < 3; i++) {
+    vec4 B = u_blob[i]; vec2 v = p - B.xy;
+    float e = B.w * exp(-dot(v, v) / (B.z * B.z));
+    f += e; g -= 2.0 * v / (B.z * B.z) * e;
+  }
+  float s = sqrt(max(f - u_blobK.x, 0.0));
+  return Hit((f - u_blobK.x) / max(length(g), 1e-6), normalize(vec3(-u_blobK.y * g, 2.0 * s + 1e-6)), u_blobK.y * s);
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  Hit hs[4]; hs[0] = sphereHit(px); hs[1] = ringHit(px); hs[2] = pillHit(px); hs[3] = blobHit(px);
+  /* the background: his material in the main colour over the generated relief, a soft contact shadow around each shape */
+  vec3 nr = texture(u_reliefTex, gl_FragCoord.xy / u_res).rgb * 2.0 - 1.0;
+  vec3 Nb = normalize(vec3(u_relief * nr.xy / max(nr.z, 0.2), 1.0));
+  float ao = 1.0;
+  for (int i = 0; i < 4; i++) { ao *= 1.0 - 0.3 * exp(min(hs[i].d, 0.0) / u_aoR); }
+  vec3 lin = shade(Nb, vec3(px, 0.0), 0) * ao;
+  /* the shapes in the contrast colour, their outlines covered by distance over one sample */
+  for (int i = 0; i < 4; i++) {
+    float a = clamp(hs[i].d + 0.5, 0.0, 1.0);
+    if (a > 0.0) { lin = mix(lin, shade(hs[i].n, vec3(px, hs[i].h), 1), a); }
+  }
+  o = vec4(pow(min(lin, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  assert(gl.getShaderParameter(s, gl.COMPILE_STATUS), 'shader compiles:\n' + gl.getShaderInfoLog(s));
+  return s;
+}
+function program(fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  assert(gl.getProgramParameter(p, gl.LINK_STATUS), 'program links:\n' + gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.split('[')[0]; u[name] = gl.getUniformLocation(p, info.name); }
+  return { p: p, u: u };
+}
+function uni(prog, name) { const l = prog.u[name]; assert(l !== undefined, 'uniform ' + name + ' is used by the shader'); return l; }
+const progRelief = program(FS_RELIEF);
+const progMain = program(FS_MAIN);
+const progDown = program(FS_DOWN);
+gl.bindVertexArray(gl.createVertexArray());
+
+function makeTarget(w, h, filter) {
+  const f = { w: w, h: h, fb: gl.createFramebuffer(), tex: gl.createTexture() };
+  gl.bindTexture(gl.TEXTURE_2D, f.tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
+  assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, 'framebuffer complete');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return f;
+}
+function freeTarget(f) { gl.deleteFramebuffer(f.fb); gl.deleteTexture(f.tex); }
+
+/* ---------- the four shapes in a two-by-two grid, sized from the stage (CSS px) ---------- */
+const TAGS = ['Your sphere, the reference', 'A ring', 'A pill with rounded edges', 'Soft blobs'];
+const tagEls = TAGS.map(function (t) { const d = document.createElement('div'); d.className = 'tag'; d.textContent = t; stage.appendChild(d); return d; });
+let geo = null;
+function layout() {
+  const W = stage.clientWidth; const H = stage.clientHeight;
+  assert(W > 0 && H > 0, 'the stage has a size');
+  const cw = W / 2; const ch = H / 2; const u = Math.min(cw, ch);
+  const c = [0, 1, 2, 3].map(function (i) { return [cw * (0.5 + (i % 2)), ch * (0.46 + Math.floor(i / 2))]; });
+  const below = [0.41, 0.41, 0.31, 0.31];   /* each label just under its shape */
+  c.forEach(function (p, i) { tagEls[i].style.left = p[0] + 'px'; tagEls[i].style.top = (p[1] + below[i] * u) + 'px'; });
+  const ang = -0.42; const dir = [Math.cos(ang), Math.sin(ang)]; const half = 0.19 * u;
+  geo = {
+    u: u,
+    sphere: [c[0][0], c[0][1], 0.36 * u],
+    ring: [c[1][0], c[1][1], 0.27 * u, 0.095 * u],
+    pill: [c[2][0] - dir[0] * half, c[2][1] - dir[1] * half, c[2][0] + dir[0] * half, c[2][1] + dir[1] * half],
+    pillR: [0.15 * u, 0.075 * u, 0.035 * u],
+    blobs: [[c[3][0] - 0.17 * u, c[3][1] + 0.06 * u, 0.13 * u, 1.0], [c[3][0] - 0.01 * u, c[3][1] - 0.04 * u, 0.15 * u, 1.0], [c[3][0] + 0.16 * u, c[3][1] + 0.05 * u, 0.12 * u, 1.0]],
+    blobK: [0.5, 0.2 * u]
+  };
+}
+
+/* ---------- the mouse light ---------- */
+const mouse = { x: 0, y: 0, inside: false, k: 0 };
+let fixedK = 0;
+stage.addEventListener('pointermove', function (ev) {
+  const r = stage.getBoundingClientRect(); mouse.x = ev.clientX - r.left; mouse.y = ev.clientY - r.top; mouse.inside = true;
+  if (fixedK < 1) { dirty = true; }
+});
+stage.addEventListener('pointerleave', function () { mouse.inside = false; dirty = true; });
+
+/* ---------- frame: redraw only when something changed or is still easing ---------- */
+let dpr = 1; let big = null; let relief = null;
+function resize() {
+  const w = Math.round(stage.clientWidth * window.devicePixelRatio); const h = Math.round(stage.clientHeight * window.devicePixelRatio);
+  if (big !== null && canvas.width === w && canvas.height === h) { layout(); return; }
+  canvas.width = w; canvas.height = h;
+  dpr = window.devicePixelRatio * SS;
+  if (big !== null) { freeTarget(big); }
+  big = makeTarget(w * SS, h * SS, gl.NEAREST);
+  if (relief !== null) { freeTarget(relief); }
+  relief = makeTarget(Math.max(1, Math.round(w * SS / 2)), Math.max(1, Math.round(h * SS / 2)), gl.LINEAR);
+  relief.stale = true;
+  layout();
+  dirty = true;
+}
+new ResizeObserver(function () { resize(); }).observe(stage);
+
+let last = performance.now(); let redraws = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  let moving = easeTones(dt);
+  const mt = mouse.inside ? 1 : 0;
+  mouse.k = approach(mouse.k, mt, dt); if (Math.abs(mouse.k - mt) < 0.002) { mouse.k = mt; } else { moving = true; }
+  const ft = st.light === 'fixed' ? 1 : 0;
+  fixedK = approach(fixedK, ft, dt); if (Math.abs(fixedK - ft) < 0.002) { fixedK = ft; } else { moving = true; }
+  if (dirty || moving) {
+    dirty = false;
+    paintSwatches();
+    draw();
+    redraws++;
+  }
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  if (relief.stale) {
+    gl.useProgram(progRelief.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, relief.fb);
+    gl.viewport(0, 0, relief.w, relief.h);
+    gl.uniform2f(uni(progRelief, 'u_res'), big.w, big.h);
+    gl.uniform2f(uni(progRelief, 'u_fbo'), relief.w, relief.h);
+    gl.uniform1f(uni(progRelief, 'u_tile'), RELIEF_TILE * dpr);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    relief.stale = false;
+  }
+  packColours();
+  const k = dpr; const g = geo;
+  const P = progMain;
+  gl.useProgram(P.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, big.fb);
+  gl.viewport(0, 0, big.w, big.h);
+  gl.uniform2f(uni(P, 'u_res'), big.w, big.h);
+  gl.uniform4fv(uni(P, 'u_cap'), capBuf); gl.uniform4fv(uni(P, 'u_layer'), layerBuf);
+  gl.uniform4fv(uni(P, 'u_col0'), colBuf[0]); gl.uniform4fv(uni(P, 'u_col1'), colBuf[1]);
+  gl.uniform3fv(uni(P, 'u_h0'), H0); gl.uniform1f(uni(P, 'u_unlit'), UNLIT); gl.uniform1f(uni(P, 'u_relief'), RELIEF);
+  gl.uniform4f(uni(P, 'u_light'), mouse.x * k, mouse.y * k, LIGHT_HEIGHT * k, LIGHT_RADIUS * k);
+  gl.uniform1f(uni(P, 'u_lightK'), mouse.k); gl.uniform1f(uni(P, 'u_fixed'), fixedK);
+  gl.uniform3fv(uni(P, 'u_sphere'), g.sphere.map(function (v) { return v * k; }));
+  gl.uniform4fv(uni(P, 'u_ring'), g.ring.map(function (v) { return v * k; }));
+  gl.uniform4fv(uni(P, 'u_pill'), g.pill.map(function (v) { return v * k; }));
+  gl.uniform3fv(uni(P, 'u_pillR'), g.pillR.map(function (v) { return v * k; }));
+  const bb = new Float32Array(12);
+  g.blobs.forEach(function (b, i) { bb.set([b[0] * k, b[1] * k, b[2] * k, b[3]], i * 4); });
+  gl.uniform4fv(uni(P, 'u_blob'), bb);
+  gl.uniform2f(uni(P, 'u_blobK'), g.blobK[0], g.blobK[1] * k);
+  gl.uniform1f(uni(P, 'u_aoR'), 0.05 * g.u * k);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, relief.tex); gl.uniform1i(uni(P, 'u_reliefTex'), 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(progDown.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, big.tex); gl.uniform1i(uni(progDown, 'u_src'), 0);
+  gl.uniform1i(uni(progDown, 'u_ss'), SS);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- controls ---------- */
+const lightBtns = Array.from($('lightSeg').children);
+lightBtns.forEach(function (b) { b.addEventListener('click', function () { st.light = b.dataset.light; changed(); }); });
+[['hMain', 'main'], ['hContrast', 'contrast']].forEach(function (p) {
+  $(p[0]).addEventListener('input', function () { st[p[1]] = parseInt($(p[0]).value, 10); st.own = false; changed(); });
+});
+$('own').addEventListener('click', function () { st.own = !st.own; changed(); });
+function changed() { syncControls(); dirty = true; }
+function syncControls() {
+  lightBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.light === st.light); });
+  $('hMain').value = String(st.main); $('vMain').textContent = st.main + '°';
+  $('hContrast').value = String(st.contrast); $('vContrast').textContent = st.contrast + '°';
+  $('own').classList.toggle('on', st.own);
+  $('own').textContent = st.own ? 'Your own colours (on: exactly as you painted them)' : 'Your own colours';
+  $('hues').classList.toggle('mute', st.own);
+}
+
+syncControls();
+snapTones();
+fixedK = st.light === 'fixed' ? 1 : 0;
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

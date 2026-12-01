@@ -54,11 +54,11 @@ To use Discogs search, create a personal access token in your Discogs account (*
 - `src-tauri/src/` — Rust backend: `library.rs` (SQLite schema, folder walker, tag reader, palette extraction), `scanner.rs` (background scanner and file watcher), `decode.rs` and `mp4.rs` (Symphonia + Opus decoding and MP4 gapless trimming), `player.rs` (gapless audio thread, resampling, `cpal` output), `playlists.rs` (saved playlists and `.m3u`/`.m3u8` import), `itunes.rs` (iTunes/MusicBee XML import), `discogs.rs` (Discogs API and image client), `media.rs` (Windows SMTC integration), `spectrum.rs` (audio FFT spectrum), `applog.rs`, and `lib.rs` / `main.rs`.
 - `src-tauri/examples/probe.rs` — Command-line harness for decoding checks, scan timing, iTunes/M3U imports, and Discogs requests (`.\cargo.ps1 build --release --examples`).
 - `tools/` — Python and PowerShell test helpers, synthetic audio/library generators (`make_test_audio.py`, `make_test_library.py`, `make_mp3_oddities.py`, `make_itunes_xml.py`), and WebView2 DevTools automation (`cdp.py` and UI check scripts).
-- `docs/` — [DESIGN_INTENT.md](docs/DESIGN_INTENT.md) (original vision, creative choices, and design log), [FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) (open bugs, improvements, and larger roadmap), [docs/backlog/](docs/backlog/) (46 individual bug, adjustment, design, and question tickets), and [docs/concept/](docs/concept/) (29 curated sketches and mockups).
+- `docs/` — [DESIGN_INTENT.md](docs/DESIGN_INTENT.md) (original vision, creative choices, and design log), [FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) (open bugs, improvements, and larger roadmap), [docs/backlog/](docs/backlog/) (46 individual bug, adjustment, design, and question tickets), [docs/studies/](docs/studies/) (9 interactive HTML design studies and assets), and [docs/concept/](docs/concept/) (29 curated sketches and mockups).
 
 ## Design and roadmap
 
-See [docs/DESIGN_INTENT.md](docs/DESIGN_INTENT.md) for the design vision, visual references in [docs/concept/](docs/concept/), and creative decisions, [docs/FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) for the high-level summary, and [docs/backlog/](docs/backlog/) for the 46 individual backlog tickets.
+See [docs/DESIGN_INTENT.md](docs/DESIGN_INTENT.md) for the design vision, visual references in [docs/concept/](docs/concept/), and creative decisions, [docs/studies/](docs/studies/) for the interactive HTML prototypes, [docs/FEEDBACK_AND_ROADMAP.md](docs/FEEDBACK_AND_ROADMAP.md) for the high-level summary, and [docs/backlog/](docs/backlog/) for the 46 individual backlog tickets.
 
 ## Testing and development tools
 
@@ -85,10 +85,10 @@ To drive or inspect the running UI through WebView2's Chrome DevTools Protocol, 
 
 ## Fonts
 
-The bundled fonts in `ui/fonts/` are **Grenze Gotisch** (SIL Open Font License 1.1) and **Ubuntu** (Ubuntu Font Licence 1.0); see [ui/fonts/README.md](ui/fonts/README.md).
+The bundled fonts in `ui/fonts/` are **Grenze Gotisch**, **Eczar**, **Cinzel**, **IBM Plex Mono**, **Lato**, **Fraunces**, and **EB Garamond** (SIL Open Font License 1.1), plus **Ubuntu** (Ubuntu Font Licence 1.0); see [ui/fonts/README.md](ui/fonts/README.md).
 
 ## License
 
 - Source code (`src-tauri/`, `ui/index.html`, `ui/prototype.html`, `ui/fonts.css`, `tools/`, build scripts, and documentation text) is licensed under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
 - Original concept art, sketches, visual design assets, and custom icons created by Coucou ([docs/concept/](docs/concept/), [ui/vortex-003da.webp](ui/vortex-003da.webp), and future artwork and 3D assets) are licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** ([LICENSE-ART](LICENSE-ART)).
-- Bundled fonts in `ui/fonts/` retain their own licenses (SIL OFL 1.1 and Ubuntu Font Licence 1.0; see [ui/fonts/README.md](ui/fonts/README.md)).
+- Bundled fonts in `ui/fonts/` retain their own licences (SIL Open Font License 1.1 and Ubuntu Font Licence 1.0; see [ui/fonts/README.md](ui/fonts/README.md)).

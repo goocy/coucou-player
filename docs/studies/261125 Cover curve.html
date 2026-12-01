@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cover curve study</title>
+<style>
+:root {
+  --bar: #5b4680; --side: #47366a; --deep: #3a2868; --line: #2c2148; --tile: #2a2140;
+  --ink: #2a1f45; --text: #d9cdf0; --dim: #9d8cc0; --lime: #7da022; --lime-hi: #9cc52c;
+  --green: #5f8730; --mag: #c0288f;
+  --display: "Grenze Gotisch", "UnifrakturCook", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr) 124px; background: var(--side); color: var(--text);
+  font: 300 14px/1.35 Ubuntu, "Segoe UI", "Helvetica Neue", Arial, sans-serif; overflow: hidden; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* switcher */
+#top { background: var(--bar); padding: 8px 16px 9px; display: flex; flex-direction: column; gap: 5px; position: relative; z-index: 40; }
+#row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#title { font-family: var(--display); font-size: 22px; margin-right: 10px; }
+.tab { padding: 3px 12px; border-radius: 6px; border: 1px solid var(--line); color: var(--dim); }
+.tab:hover { color: var(--text); background: rgba(0,0,0,.12); }
+.tab.on { background: var(--tile); color: var(--lime-hi); border-color: var(--tile); }
+#hint { margin-left: auto; color: var(--dim); font-size: 12px; }
+#caption { color: var(--text); max-width: 1250px; }
+
+/* stage */
+#stage { position: relative; overflow: hidden; background: #171228 var(--galaxy) center / cover; perspective-origin: 50% 40%; }
+#world { position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d; z-index: 1; }
+.cv3 { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; background: var(--tile); box-shadow: 0 6px 18px rgba(0,0,0,.45); cursor: pointer; backface-visibility: hidden; }
+.cv3 img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.cv3:hover { outline: 3px solid rgba(255,255,255,.75); }
+.cv3.sel { outline: 5px solid var(--lime-hi); box-shadow: 0 0 34px 8px rgba(156,197,44,.5); }
+.yl { position: absolute; left: -80px; top: -16px; width: 160px; height: 32px; text-align: center; font-family: var(--display); font-size: 26px; line-height: 32px; color: #e9c046; text-shadow: 0 1px 5px #000; pointer-events: none; white-space: nowrap; backface-visibility: hidden; }
+.yl small { font-family: Ubuntu, "Segoe UI", sans-serif; font-size: 14px; color: #cfc6e2; margin-left: 6px; }
+.yl.dial { color: #9cff6a; text-shadow: 0 0 8px rgba(120,255,80,.7); font-size: 24px; }
+.yl.dial::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 12px; background: #9cff6a; box-shadow: 0 0 6px rgba(120,255,80,.8); }
+
+/* controls in the corner of the stage, after the grid designer sketch */
+#ctl { position: absolute; top: 12px; right: 14px; z-index: 20; background: rgba(27,20,48,.86); border: 1px solid #100b1e; border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; max-width: 300px; }
+#ctl b { font-weight: 500; }
+#ctl small { color: var(--dim); display: block; }
+.pads { display: flex; gap: 10px; }
+.pad { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--dim); font-size: 12px; }
+.pad svg { width: 76px; height: 76px; background: #f6eefb; border: 2px solid #1b1430; border-radius: 4px; cursor: grab; touch-action: none; display: block; }
+.pad svg:active { cursor: grabbing; }
+.seg { display: flex; }
+.seg button { padding: 3px 10px; border: 1px solid #3a2f58; color: var(--dim); }
+.seg button + button { border-left: 0; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button.on { background: var(--tile); color: var(--lime-hi); }
+.seg button:hover { color: var(--text); }
+.btn { padding: 3px 10px; border: 1px solid #3a2f58; border-radius: 6px; color: var(--text); }
+.btn:hover { background: rgba(255,255,255,.08); }
+.btn.on { background: var(--lime); color: #14101f; border-color: var(--lime); }
+.rowsel { display: flex; align-items: center; gap: 8px; }
+.mix { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.mix input { flex: 1; accent-color: var(--lime); }
+
+/* the static window of variant D, like the plastic window over a radio dial */
+#win { position: absolute; left: 50%; z-index: 10; pointer-events: none; border-radius: 12px; border: 1px solid rgba(255,255,255,.4);
+  background: linear-gradient(100deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.03) 28%, rgba(255,255,255,0) 50%, rgba(255,255,255,.07) 74%, rgba(255,255,255,.18) 100%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 18px rgba(255,255,255,.15), 0 10px 30px rgba(0,0,0,.4); }
+#win[hidden] { display: none; }
+#win .needle { position: absolute; left: 50%; bottom: 0; width: 2px; margin-left: -1px; height: 46px; background: #e2342b; box-shadow: 0 0 6px rgba(226,52,43,.9); }
+#win .edge { position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 12px 12px 0 0; background: rgba(255,255,255,.22); }
+
+/* album panel with the prism */
+#panel { position: relative; z-index: 30; background: var(--green); color: var(--ink); display: flex; align-items: center; gap: 20px; padding: 10px 24px 8px; }
+#panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #c9d43a, #54b04a, #2f8fd0, #6a4fd6, #b0309a, #c0288f); }
+#prism { position: absolute; top: -37px; margin-left: -35px; width: 70px; height: 40px; pointer-events: none; }
+#pcov { width: 92px; height: 92px; flex: none; background: var(--tile); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+#pcov img { display: block; width: 100%; height: 100%; }
+#ptext { flex: 1; min-width: 0; }
+#ptitle { font-family: var(--display); font-weight: 700; font-size: 32px; }
+#partist { font-family: var(--display); font-size: 27px; color: color-mix(in srgb, var(--ink) 50%, var(--green)); margin-left: 12px; }
+#pinfo { display: block; font-size: 13px; margin-top: 2px; }
+#pyear { font-size: 26px; flex: none; }
+#pbtns { display: flex; gap: 8px; flex: none; }
+#pbtns[hidden] { display: none; }
+#pbtns button { border: 1px solid var(--ink); border-radius: 18px; padding: 4px 16px; font-weight: 500; }
+#pbtns button:hover, #pbtns button.on { background: var(--ink); color: var(--lime-hi); }
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="row1"><span id="title">Cover curve</span><span id="tabs"></span><span id="hint">Wheel or arrow keys move through albums · a click selects · 1 to 4 switch variants</span></div>
+  <div id="caption"></div>
+</div>
+<div id="stage">
+  <div id="world"></div>
+  <div id="win" hidden><div class="edge"></div><div class="needle"></div></div>
+  <div id="ctl"></div>
+</div>
+<div id="panel">
+  <svg id="prism" viewBox="0 0 52 30" preserveAspectRatio="none"><defs><linearGradient id="pr" x1="0" x2="1"><stop offset="0" stop-color="#e6d23a"/><stop offset=".35" stop-color="#3fae4a"/><stop offset=".6" stop-color="#2f6fd0"/><stop offset="1" stop-color="#c0288f"/></linearGradient></defs><path d="M0 30C14 28 22 22 26 0c4 22 12 28 26 30z" fill="url(#pr)"/><path d="M26 0l-7 30h14z" fill="#1b1430" opacity=".55"/></svg>
+  <div id="pcov"><img id="pimg" alt="" draggable="false"></div>
+  <div id="ptext"><div><span id="ptitle"></span><span id="partist"></span></div><small id="pinfo"></small></div>
+  <div id="pbtns" hidden><button id="bPlay">▶ Play</button><button id="bBrowse">Browse</button></div>
+  <div id="pyear"></div>
+</div>
+
+<script>
+'use strict';
+
+function assert(cond, msg) { if (!cond) { throw new Error('Assertion failed: ' + msg); } }
+function $(id) { const el = document.getElementById(id); assert(el !== null, 'element #' + id); return el; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function ease(cur, target, dt, rate) { return cur + (target - cur) * (1 - Math.exp(-dt * rate)); }
+function sinc(a) { return a === 0 ? 1 : Math.sin(a) / a; }
+
+/* ---------- invented library: about 400 albums from 1950 to 2020, unevenly spread over the years ---------- */
+const WORDS_A = ['Blue', 'Paper', 'Slow', 'Northern', 'Hollow', 'Electric', 'Borrowed', 'Quiet', 'Amber', 'Last', 'Glass', 'Midnight', 'Soft', 'Wired', 'Golden', 'Distant',
+  'Velvet', 'Salt', 'Second', 'Concrete', 'Swamp', 'Low', 'Radio', 'Night', 'Thirteen', 'Parallel', 'Hard', 'Long', 'Static', 'Borrowed', 'Paper', 'Tender'];
+const WORDS_B = ['Corridor', 'Harbour', 'Machines', 'Weather', 'Signal', 'Orchard', 'Staircase', 'Ritual', 'Postcard', 'Engine', 'Lantern', 'Tide', 'Arcade', 'Satellite', 'Garden', 'Telephone',
+  'Maps', 'Weekend', 'Sun', 'Moth', 'Cathedral', 'Fires', 'Light', 'Parking', 'Bus', 'Sleepers', 'Hours', 'Avenue', 'Season', 'Mirrors', 'Static', 'Rooms'];
+const FIRST = ['Ines', 'Tobias', 'Yusuf', 'Clara', 'Dmitri', 'Hana', 'Per', 'Rosa', 'Jonah', 'Aiko', 'Odile', 'Henrik', 'Maren', 'Ilse', 'Lucien', 'Nadia', 'Ezra', 'Greta', 'Milo', 'Sade'];
+const LAST = ['Marchetti', 'Wren', 'Adeyemi', 'Nowak', 'Vale', 'Sato', 'Lindqvist', 'Benitez', 'Pike', 'Brandt', 'Varga', 'Aldous', 'Okafor', 'Quarry', 'Moreau', 'Achterberg', 'Kowal', 'Delacroix'];
+const BAND = ['Lanterns', 'Hours', 'Operators', 'Kiosks', 'Tacks', 'Moths', 'Satellites', 'Harbours', 'Engines', 'Corridors', 'Orchards', 'Signals'];
+const ADJ = ['Paper', 'Brass', 'Velvet', 'Hollow', 'Electric', 'Northern', 'Quiet', 'Golden', 'Glass', 'Midnight'];
+
+function coverSvg(a) {
+  const h = a.hue;
+  const r = rng(hashStr(a.title + a.artist) + 11);
+  let art = '';
+  if (a.style === 0) {
+    art = '<polygon points="12,86 55,26 82,62" fill="url(#g)"/>';
+    for (let i = 0; i < 4; i++) { art += '<ellipse cx="' + (58 + i * 5) + '" cy="' + (34 + i * 6) + '" rx="13" ry="3.2" transform="rotate(28 ' + (58 + i * 5) + ' ' + (34 + i * 6) + ')" fill="hsl(' + h + ' 45% ' + (38 + i * 6) + '%)"/>'; }
+  } else if (a.style === 1) {
+    const cx = 30 + r() * 40; const cy = 30 + r() * 40;
+    for (let i = 5; i > 0; i--) { art += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (i * 8) + '" fill="hsl(' + ((h + i * 22) % 360) + ' 50% ' + (22 + i * 8) + '%)"/>'; }
+  } else if (a.style === 2) {
+    const rot = Math.floor(r() * 180);
+    for (let i = 0; i < 7; i++) { art += '<rect x="-20" y="' + (10 + i * 12) + '" width="140" height="' + (3 + r() * 6).toFixed(1) + '" transform="rotate(' + rot + ' 50 50)" fill="hsl(' + ((h + i * 14) % 360) + ' 55% ' + (40 + i * 4) + '%)"/>'; }
+  } else {
+    for (let i = 0; i < 4; i++) { art += '<circle cx="' + (22 + r() * 56).toFixed(1) + '" cy="' + (22 + r() * 56).toFixed(1) + '" r="' + (10 + r() * 16).toFixed(1) + '" fill="hsl(' + ((h + i * 40) % 360) + ' 55% 50%)" opacity=".75"/>'; }
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="hsl(' + h + ' 55% 55%)"/><stop offset="1" stop-color="hsl(' + ((h + 40) % 360) + ' 40% 22%)"/></linearGradient><clipPath id="c"><rect x="11" y="11" width="78" height="78"/></clipPath></defs>'
+    + '<rect width="100" height="100" fill="hsl(' + a.bgHue + ' 32% 19%)"/><g clip-path="url(#c)">' + art + '</g><rect x="11" y="11" width="78" height="78" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".6"/></svg>';
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+function galaxyCss() {
+  const r = rng(42);
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="c"><stop offset="0" stop-color="#f4d9c0" stop-opacity=".9"/><stop offset=".15" stop-color="#b98aa8" stop-opacity=".45"/><stop offset="1" stop-color="#3a2868" stop-opacity="0"/></radialGradient><filter id="b"><feGaussianBlur stdDeviation="14"/></filter></defs><rect width="1200" height="500" fill="#151026"/>';
+  s += '<g filter="url(#b)" fill="none" stroke-width="26" opacity=".5"><ellipse cx="600" cy="230" rx="330" ry="120" stroke="#6a5aa8" transform="rotate(-18 600 230)"/><ellipse cx="600" cy="230" rx="520" ry="200" stroke="#7a3f7c" transform="rotate(-24 600 230)"/><ellipse cx="600" cy="230" rx="200" ry="70" stroke="#c98aa0" transform="rotate(-12 600 230)"/></g><ellipse cx="600" cy="230" rx="260" ry="150" fill="url(#c)"/>';
+  for (let i = 0; i < 420; i++) {
+    const tint = pick(r, ['#ffffff', '#ffffff', '#ffd9d9', '#cfd8ff', '#ff9ab0']);
+    s += '<circle cx="' + (r() * 1200).toFixed(0) + '" cy="' + (r() * 500).toFixed(0) + '" r="' + (0.3 + r() * r() * 1.6).toFixed(2) + '" fill="' + tint + '" opacity="' + (0.3 + r() * 0.7).toFixed(2) + '"/>';
+  }
+  return 'url("data:image/svg+xml,' + encodeURIComponent(s + '</svg>') + '")';
+}
+
+function makeLibrary(total) {
+  const r = rng(1950);
+  const years = [];
+  for (let y = 1950; y <= 2020; y++) {
+    /* a collection grows around the listener's own youth (late 90s) with a second bump for the early 70s; some years stay empty */
+    const shape = 0.45 + 8 * Math.exp(-Math.pow((y - 1998) / 11, 2)) + 3 * Math.exp(-Math.pow((y - 1971) / 5, 2));
+    const luck = r() < 0.1 ? 0 : 0.3 + r() * 1.4;
+    years.push({ y: y, w: shape * luck });
+  }
+  const sum = years.reduce(function (s, e) { return s + e.w; }, 0);
+  years.forEach(function (e) { e.exact = e.w / sum * total; e.n = Math.floor(e.exact); });
+  let left = total - years.reduce(function (s, e) { return s + e.n; }, 0);
+  const byFrac = years.slice().sort(function (p, q) { return (q.exact - q.n) - (p.exact - p.n); });
+  for (let i = 0; i < left; i++) { byFrac[i].n += 1; }
+  const artists = [];
+  for (let i = 0; i < 160; i++) {
+    const kind = r();
+    if (kind < 0.55) { artists.push(pick(r, FIRST) + ' ' + pick(r, LAST)); }
+    else if (kind < 0.8) { artists.push('The ' + pick(r, ADJ) + ' ' + pick(r, BAND)); }
+    else { artists.push(pick(r, LAST) + ' ' + pick(r, ['Trio', 'Quartet', 'Unit', 'Ensemble', '& the Hours'])); }
+  }
+  const out = [];
+  years.forEach(function (e) {
+    for (let k = 0; k < e.n; k++) {
+      const a = { title: pick(r, WORDS_A) + ' ' + pick(r, WORDS_B), artist: pick(r, artists), year: e.y, hue: Math.floor(r() * 360), style: Math.floor(r() * 4) };
+      a.bgHue = (a.hue + 120 + Math.floor(r() * 120)) % 360;
+      out.push(a);
+    }
+  });
+  out.sort(function (p, q) { return p.year - q.year || p.artist.localeCompare(q.artist) || p.title.localeCompare(q.title); });
+  out.forEach(function (a, i) { a.id = i; a.url = coverSvg(a); });
+  assert(out.length === total, 'library size');
+  return out;
+}
+const ALBUMS = makeLibrary(400);
+const YEAR_COUNT = {};
+ALBUMS.forEach(function (a) { YEAR_COUNT[a.year] = (YEAR_COUNT[a.year] === undefined ? 0 : YEAR_COUNT[a.year]) + 1; });
+
+/* ---------- shared geometry ---------- */
+const YEAR_GAP = 0.35;   /* extra space, in columns, between one year and the next */
+/* Each year starts a new column; a column holds up to R albums of that year, filled from the front (bottom) row upwards. */
+function columnLayout(list, R) {
+  const items = []; const years = [];
+  let col = 0; let yi = 0; let i = 0;
+  while (i < list.length) {
+    const y = list[i].year; let j = i;
+    while (j < list.length && list[j].year === y) { j++; }
+    const n = j - i; const cols = Math.ceil(n / R);
+    years.push({ year: y, n: n, mid: col + yi * YEAR_GAP + (cols - 1) / 2, first: items.length });
+    for (let k = 0; k < n; k++) {
+      items.push({ a: list[i + k], n: items.length, col: col + Math.floor(k / R), colPos: col + Math.floor(k / R) + yi * YEAR_GAP, row: k % R });
+    }
+    col += cols; yi++; i = j;
+  }
+  return { items: items, years: years };
+}
+function gridOf(items) {
+  const byId = new Map(); const cols = new Map();
+  items.forEach(function (it) {
+    byId.set(it.a.id, it);
+    if (!cols.has(it.col)) { cols.set(it.col, []); }
+    cols.get(it.col)[it.row] = it;
+  });
+  return { items: items, byId: byId, cols: cols };
+}
+function neighbour(g, it, kind, dir) {
+  if (kind === 'order') { const j = it.n + dir; return j < 0 || j >= g.items.length ? it : g.items[j]; }
+  if (kind === 'col') { const c = g.cols.get(it.col + dir); if (c === undefined) { return it; } return c[Math.min(it.row, c.length - 1)]; }
+  assert(kind === 'row', 'neighbour kind ' + kind);
+  const c = g.cols.get(it.col); const r = it.row + dir;
+  return r < 0 || r >= c.length ? it : c[r];
+}
+function nearestItem(items, album) {
+  let best = items[0];
+  items.forEach(function (it) { if (Math.abs(it.a.id - album.id) < Math.abs(best.a.id - album.id)) { best = it; } });
+  return best;
+}
+
+/*
+ * Where a cover stands on a curved, terraced shelf (variants A and C).
+ * u: columns from the middle of the view; v: rows up from the front row.
+ * p.b bend 0..1: 0 is a flat wall, 1 a deep amphitheatre whose middle cover stands forward and whose side covers crowd together, as in cover flow.
+ * p.t tilt 0..1: 0 stacks the rows upright like a wall, 1 lets each row step back like a terrace.
+ */
+function shelfPose(u, v, p) {
+  const pitch = p.S * 1.06;
+  const au = Math.abs(u); const sg = u < 0 ? -1 : 1;
+  const crowd = 1 - 0.62 * p.b;
+  const u1 = au <= 1 ? au : 1 + (au - 1) * crowd;
+  const L = sg * (u1 + 0.45 * p.b * Math.min(au, 1)) * pitch;
+  const k = p.b * 0.26 / pitch;
+  const phi = p.t * 72 * Math.PI / 180;
+  const d = v * pitch * Math.sin(phi);
+  const up = v * pitch * Math.cos(phi);
+  const a = k * L;
+  const pop = 1.2 * p.S * p.b;
+  const x = L * sinc(a) + d * Math.sin(a);
+  const z = L * (a / 2) * sinc(a / 2) * sinc(a / 2) - d * Math.cos(a) + pop * (1 - Math.min(1, au)) - pop + (p.R - 1) * pitch * Math.sin(phi) * 0.5;
+  const y = -up + (p.R - 1) * pitch * Math.cos(phi) * 0.5;
+  /* in deep bend the covers beside the middle also turn towards it, as in cover flow */
+  return { x: x, y: y, z: z, ry: -a - sg * 0.85 * p.b * Math.min(au, 1), s: p.S / 200, ang: a };
+}
+function mixPose(p, q, m) {
+  return { x: lerp(p.x, q.x, m), y: lerp(p.y, q.y, m), z: lerp(p.z, q.z, m), ry: lerp(p.ry, q.ry, m), s: lerp(p.s, q.s, m), ang: lerp(p.ang, q.ang, m) };
+}
+function onScreen(q, halfSize) {
+  const depth = st.P - q.z;
+  if (depth < 160 || Math.abs(q.ang) > 1.75) { return false; }
+  const f = st.P / depth;
+  return Math.abs(q.x * f) - halfSize * q.s * f < st.W / 2 + 30;
+}
+
+/* ---------- state ---------- */
+const st = { v: 'A', sel: ALBUMS.find(function (a) { return a.year === 1986; }), W: 0, H: 0, P: 1100, playing: false };
+assert(st.sel !== undefined, 'an album from 1986 exists');
+
+/* ---------- variant A: curve sliders ---------- */
+const A = {
+  name: 'A · Curve sliders',
+  caption: 'Curve sliders: a terraced shelf of rows (each year starts a new column) that you shape yourself with the two pads from Coucou’s grid designer sketch: drag bend from a flat wall to a deep cover-flow amphitheatre, drag tilt from an upright wall to rows stepping back. A click moves only the pointer, as in the wall of covers; wheel and arrows bring the album to the middle.',
+  target: { b: 0.5, t: 0.45 }, cur: { b: 0.5, t: 0.45 }, R: 3, cam: 0, follow: true, g: null, lay: null,
+  build: function () { this.lay = columnLayout(ALBUMS, this.R); this.g = gridOf(this.lay.items); this.cam = this.g.byId.get(st.sel.id).colPos; },
+  params: function () { return { b: this.cur.b, t: this.cur.t, R: this.R, S: Math.min(230, st.H * 0.66 / (this.R * 1.06 * Math.cos(this.cur.t * 1.1) + 0.35)), W: st.W }; },
+  update: function (dt) {
+    this.cur.b = ease(this.cur.b, this.target.b, dt, 12); this.cur.t = ease(this.cur.t, this.target.t, dt, 12);
+    if (this.follow) { this.cam = ease(this.cam, this.g.byId.get(st.sel.id).colPos, dt, 9); }
+  },
+  draws: function () {
+    const p = this.params(); const out = []; const cam = this.cam;
+    this.lay.items.forEach(function (it) {
+      if (Math.abs(it.colPos - cam) > 45) { return; }
+      const q = shelfPose(it.colPos - cam, it.row, p);
+      if (onScreen(q, 100)) { out.push({ key: 'c' + it.a.id, a: it.a, q: q, blur: 0 }); }
+    });
+    const ls = clamp(p.S / 170, 0.6, 1.2);
+    const R = this.R;
+    this.lay.years.forEach(function (y) {
+      if (Math.abs(y.mid - cam) > 45) { return; }
+      const q = shelfPose(y.mid - cam, R - 1 + 0.78, p); q.s = ls;
+      if (onScreen(q, 80)) { out.push({ key: 'y' + y.year, label: String(y.year), count: y.n, q: q, blur: 0 }); }
+    });
+    return out;
+  },
+  side: function () { return this.g.byId.get(st.sel.id).colPos < this.cam ? -1 : 1; },
+  onSelect: function (it, how) { this.follow = how !== 'click'; },
+  nav: function (it, kind, dir) { return neighbour(this.g, it, kind, dir); },
+  items: function () { return this.g.items; },
+  pointerFixed: false,
+  controls: function () {
+    return '<b>Grid designer</b><div class="pads">'
+      + '<div class="pad"><svg id="padB" viewBox="0 0 70 70"><path id="bendPath" fill="none" stroke="#1b1430" stroke-width="2.2"/><circle cx="10" cy="54" r="3" fill="#1b1430"/><circle cx="60" cy="54" r="3" fill="#1b1430"/><circle id="bendDot" r="4.5" fill="#c0288f"/></svg>bend</div>'
+      + '<div class="pad"><svg id="padT" viewBox="0 0 70 70"><line id="tiltLine" x1="18" y1="60" stroke="#1b1430" stroke-width="2.2"/><circle cx="18" cy="60" r="3" fill="#1b1430"/><circle id="tiltDot" r="4.5" fill="#c0288f"/></svg>tilt</div></div>'
+      + '<div class="rowsel"><button class="btn" id="rMinus">−</button><span id="rowsN"></span><button class="btn" id="rPlus">+</button></div>'
+      + '<div class="seg" id="presets"><button data-p="wall">Wall</button><button data-p="sketch">Sketch</button><button data-p="flow">Cover flow</button></div>'
+      + '<small>Drag inside the pads. The presets also set the rows.</small>';
+  },
+  wire: function () {
+    const self = this;
+    function drawPads() {
+      const b = self.target.b; const t = self.target.t;
+      $('bendPath').setAttribute('d', 'M10 54Q35 ' + (54 - 72 * b).toFixed(1) + ' 60 54');
+      $('bendDot').setAttribute('cx', '35'); $('bendDot').setAttribute('cy', (54 - 36 * b).toFixed(1));
+      const phi = t * 72 * Math.PI / 180;
+      const tx = 18 + 44 * Math.sin(phi); const ty = 60 - 44 * Math.cos(phi);
+      $('tiltLine').setAttribute('x2', tx.toFixed(1)); $('tiltLine').setAttribute('y2', ty.toFixed(1));
+      $('tiltDot').setAttribute('cx', tx.toFixed(1)); $('tiltDot').setAttribute('cy', ty.toFixed(1));
+      $('rowsN').textContent = self.R + (self.R === 1 ? ' row' : ' rows');
+      document.querySelectorAll('#presets button').forEach(function (bt) { bt.classList.remove('on'); });
+    }
+    function drag(id, fn) {
+      const el = $(id); let on = false;
+      function at(e) { const r = el.getBoundingClientRect(); fn((e.clientX - r.left) / r.width * 70, (e.clientY - r.top) / r.height * 70); drawPads(); }
+      el.addEventListener('pointerdown', function (e) { on = true; el.setPointerCapture(e.pointerId); at(e); });
+      el.addEventListener('pointermove', function (e) { if (on) { at(e); } });
+      el.addEventListener('pointerup', function () { on = false; });
+    }
+    drag('padB', function (x, y) { self.target.b = clamp((54 - y) / 36, 0, 1); });
+    drag('padT', function (x, y) { self.target.t = clamp(Math.atan2(x - 18, 60 - y) / (72 * Math.PI / 180), 0, 1); });
+    function setRows(R) { self.R = clamp(R, 1, 5); self.build(); }
+    $('rMinus').addEventListener('click', function () { setRows(self.R - 1); drawPads(); });
+    $('rPlus').addEventListener('click', function () { setRows(self.R + 1); drawPads(); });
+    const PRESETS = { wall: [0, 0, 4], sketch: [0.5, 0.45, 3], flow: [1, 0, 1] };
+    document.querySelectorAll('#presets button').forEach(function (bt) {
+      bt.addEventListener('click', function () {
+        const pr = PRESETS[bt.dataset.p]; assert(pr !== undefined, 'preset ' + bt.dataset.p);
+        self.target.b = pr[0]; self.target.t = pr[1]; setRows(pr[2]); drawPads(); bt.classList.add('on');
+      });
+    });
+    drawPads();
+  }
+};
+
+/* ---------- variant B: density decides the curve ---------- */
+function subset(N) {
+  if (N === ALBUMS.length) { return ALBUMS; }
+  const r = rng(77);
+  const keyed = ALBUMS.map(function (a) { return { a: a, k: r() }; });
+  keyed.sort(function (p, q) { return p.k - q.k; });
+  const keep = new Set(keyed.slice(0, N).map(function (e) { return e.a.id; }));
+  return ALBUMS.filter(function (a) { return keep.has(a.id); });
+}
+const B = {
+  name: 'B · Density-driven',
+  caption: 'Density-driven: nobody sets the curve. Each year is a block whose rows and cover size follow how many albums it holds, and the whole shelf bends like cover flow where years are sparse and flattens into a wide wall where they are crowded, changing as you travel through time. The size switch shows the same rule on a smaller collection.',
+  N: 400, k: 0, sp: 0, pop: 0, cam: 0, follow: true, g: null, blocks: null, list: null,
+  build: function () {
+    this.list = subset(this.N);
+    const H = st.H; const gap = H * 0.07; const list = this.list;
+    const blocks = []; const items = []; let L = 0; let col = 0; let i = 0;
+    while (i < list.length) {
+      const y = list[i].year; let j = i;
+      while (j < list.length && list[j].year === y) { j++; }
+      const n = j - i;
+      const rows = n <= 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : 4;
+      const s = Math.min(H * 0.64 / (rows * 1.05), H * 0.38);
+      const pitch = s * (rows === 1 ? 1.1 : 1.04);
+      const cols = Math.ceil(n / rows);
+      const blk = { year: y, n: n, rows: rows, s: s, pitch: pitch, L0: L, L1: L + cols * pitch, gap: gap };
+      for (let k = 0; k < n; k++) {
+        const c = Math.floor(k / rows); const rr = k % rows;
+        items.push({ a: list[i + k], n: items.length, col: col + c, row: rr, L: L + (c + 0.5) * pitch, y: ((rows - 1) / 2 - rr) * pitch, s: s, pitch: pitch });
+      }
+      blocks.push(blk); L = blk.L1 + gap; col += cols; i = j;
+    }
+    this.blocks = blocks; this.g = gridOf(items);
+    if (!this.g.byId.has(st.sel.id)) { st.sel = nearestItem(items, st.sel).a; }
+    this.cam = this.g.byId.get(st.sel.id).L;
+    const b0 = this.blockAt(this.cam); const f = this.shape(b0); this.k = f.k; this.sp = f.sp; this.pop = f.pop;
+  },
+  blockAt: function (L) {
+    const b = this.blocks.find(function (k) { return L >= k.L0 - k.gap / 2 && L <= k.L1 + k.gap / 2; });
+    assert(b !== undefined, 'a year block under the camera');
+    return b;
+  },
+  /* the rule: 1 album in the year gives full cover flow, 12 or more give an almost flat wall */
+  shape: function (blk) {
+    const dens = clamp((blk.n - 1) / 11, 0, 1);
+    return { k: lerp(0.42, 0.04, dens) / blk.pitch, sp: 1 - dens, pop: 0.55 * blk.s * (1 - dens), dens: dens };
+  },
+  update: function (dt) {
+    if (this.follow) { this.cam = ease(this.cam, this.g.byId.get(st.sel.id).L, dt, 8); }
+    const f = this.shape(this.blockAt(this.cam));
+    this.k = ease(this.k, f.k, dt, 4); this.sp = ease(this.sp, f.sp, dt, 4); this.pop = ease(this.pop, f.pop, dt, 4);
+    const blk = this.blockAt(this.cam);
+    $('bRead').textContent = 'Here: ' + blk.n + (blk.n === 1 ? ' album' : ' albums') + ' in ' + blk.year + ', ' + blk.rows + (blk.rows === 1 ? ' row' : ' rows') + ', bend ' + Math.round(f.sp * 100) + ' %';
+  },
+  pose: function (L, y, pitch, s) {
+    /* where years are sparse the covers beside the middle crowd together and turn towards it, as in cover flow */
+    const raw = L - this.cam; const ar = Math.abs(raw); const sg = raw < 0 ? -1 : 1;
+    const Lr = sg * (Math.min(ar, pitch) + Math.max(0, ar - pitch) * (1 - 0.5 * this.sp));
+    const a = this.k * Lr; const near = Math.min(1, ar / pitch);
+    const z = Lr * (a / 2) * sinc(a / 2) * sinc(a / 2) + this.pop * (1 - near) - this.pop;
+    return { x: Lr * sinc(a), y: y, z: z, ry: -a - sg * 0.8 * this.sp * near, s: s / 200, ang: a };
+  },
+  draws: function () {
+    const out = []; const self = this; const reach = st.W * 2.5;
+    this.g.items.forEach(function (it) {
+      if (Math.abs(it.L - self.cam) > reach) { return; }
+      const q = self.pose(it.L, it.y, it.pitch, it.s);
+      if (onScreen(q, 100)) { out.push({ key: 'c' + it.a.id, a: it.a, q: q, blur: 0 }); }
+    });
+    this.blocks.forEach(function (b) {
+      const mid = (b.L0 + b.L1) / 2;
+      if (Math.abs(mid - self.cam) > reach) { return; }
+      const q = self.pose(mid, -(b.rows * b.pitch) / 2 - 26, b.pitch, 200 * 0.9);
+      if (onScreen(q, 80)) { out.push({ key: 'y' + b.year, label: String(b.year), count: b.n, q: q, blur: 0 }); }
+    });
+    return out;
+  },
+  side: function () { return this.g.byId.get(st.sel.id).L < this.cam ? -1 : 1; },
+  onSelect: function (it, how) { this.follow = how !== 'click'; },
+  nav: function (it, kind, dir) { return neighbour(this.g, it, kind, dir); },
+  items: function () { return this.g.items; },
+  pointerFixed: false,
+  controls: function () {
+    return '<b>Collection size</b><div class="seg" id="bN"><button data-n="400">400</button><button data-n="150">150</button><button data-n="50">50 albums</button></div>'
+      + '<small id="bRead"></small><small>Rule: 1 album in a year gives one big row in full cover flow; 12 or more give 4 small rows on an almost flat wall.</small>';
+  },
+  wire: function () {
+    const self = this;
+    function mark() { document.querySelectorAll('#bN button').forEach(function (bt) { bt.classList.toggle('on', Number(bt.dataset.n) === self.N); }); }
+    document.querySelectorAll('#bN button').forEach(function (bt) {
+      bt.addEventListener('click', function () { self.N = Number(bt.dataset.n); clearPool(); self.build(); mark(); updatePanel(); });
+    });
+    mark();
+  }
+};
+
+/* ---------- variant C: two states with a straight transition between them ---------- */
+const C = {
+  name: 'C · Two states',
+  caption: 'Two states, read from the two grid designer drawings: browsing (top drawing) is three nearly flat rows to see many albums at once; listening (bottom drawing) is one row bent deep around the album you chose to hear. Double click or Play goes to listening, Esc or Browse goes back; the slider is the straight line between the two, and the view can rest anywhere on it.',
+  m: 0, mT: 0, camB: 0, camL: 0, follow: true, g: null, lay: null,
+  build: function () {
+    this.lay = columnLayout(ALBUMS, 3); this.g = gridOf(this.lay.items);
+    const it = this.g.byId.get(st.sel.id); this.camB = it.colPos; this.camL = it.n;
+  },
+  pB: function () { return { b: 0.1, t: 0.3, R: 3, S: Math.min(210, st.H * 0.66 / (3 * 1.06 * Math.cos(0.33) + 0.35)), W: st.W }; },
+  pL: function () { return { b: 1, t: 0, R: 1, S: Math.min(330, st.H * 0.46), W: st.W }; },
+  update: function (dt) {
+    const it = this.g.byId.get(st.sel.id);
+    if (this.follow || this.m > 0.5) { this.camB = ease(this.camB, it.colPos, dt, 9); }
+    this.camL = ease(this.camL, it.n, dt, 9);
+    const step = dt / 0.75;
+    this.m = this.m < this.mT ? Math.min(this.mT, this.m + step) : Math.max(this.mT, this.m - step);
+    const sl = $('cMix');
+    if (document.activeElement !== sl) { sl.value = String(Math.round(this.m * 1000)); }
+    $('cState').textContent = this.m < 0.01 ? 'Browsing' : this.m > 0.99 ? 'Listening' : 'Between: ' + Math.round(this.m * 100) + ' % listening';
+  },
+  draws: function () {
+    const pB = this.pB(); const pL = this.pL(); const out = []; const self = this;
+    const m = this.m * this.m * (3 - 2 * this.m);
+    this.lay.items.forEach(function (it) {
+      if (Math.abs(it.colPos - self.camB) > 45 && Math.abs(it.n - self.camL) > 30) { return; }
+      const q = mixPose(shelfPose(it.colPos - self.camB, it.row, pB), shelfPose(it.n - self.camL, 0, pL), m);
+      if (onScreen(q, 100)) { out.push({ key: 'c' + it.a.id, a: it.a, q: q, blur: 0 }); }
+    });
+    this.lay.years.forEach(function (y) {
+      const firstN = y.first;
+      if (Math.abs(y.mid - self.camB) > 45 && Math.abs(firstN - self.camL) > 30) { return; }
+      const qb = shelfPose(y.mid - self.camB, 2 + 0.78, pB); qb.s = clamp(pB.S / 170, 0.6, 1.2);
+      const ql = shelfPose(firstN - self.camL, 0.78, pL); ql.s = 1.1;
+      const q = mixPose(qb, ql, m);
+      if (onScreen(q, 80)) { out.push({ key: 'y' + y.year, label: String(y.year), count: y.n, q: q, blur: 0 }); }
+    });
+    return out;
+  },
+  side: function () { const it = this.g.byId.get(st.sel.id); return lerp(it.colPos - this.camB, it.n - this.camL, this.m) < 0 ? -1 : 1; },
+  onSelect: function (it, how) {
+    this.follow = how !== 'click' || this.m > 0.5;
+    if (how === 'dbl') { st.playing = true; this.mT = 1; markPlay(); }
+  },
+  nav: function (it, kind, dir) {
+    if (this.m > 0.5 && kind !== 'order') { return kind === 'col' ? neighbour(this.g, it, 'order', dir) : it; }
+    return neighbour(this.g, it, kind, dir);
+  },
+  items: function () { return this.g.items; },
+  pointerFixed: false,
+  controls: function () {
+    return '<b id="cState">Browsing</b><div class="mix">browsing<input type="range" id="cMix" min="0" max="1000" value="0">listening</div>'
+      + '<div class="seg" id="cBtns"><button data-m="0">Browse</button><button data-m="1">Listen</button></div>'
+      + '<small>The slider holds the view anywhere between the two states.</small>';
+  },
+  wire: function () {
+    const self = this;
+    $('cMix').addEventListener('input', function () { self.m = Number($('cMix').value) / 1000; self.mT = self.m; });
+    document.querySelectorAll('#cBtns button').forEach(function (bt) { bt.addEventListener('click', function () { self.mT = Number(bt.dataset.m); }); });
+  }
+};
+
+/* ---------- variant D: a drum behind a static window ---------- */
+const D = {
+  name: 'D · Static dial',
+  caption: 'Static dial: the covers ride on a drum that turns behind a fixed window, like the frequency scale behind the plastic window of an analog radio; the window and the jukebox spike never move, every click or step turns the drum instead. Blur away from the window is a switch, off by default as Coucou prefers.',
+  cam: 0, blur: false, g: null, lay: null,
+  build: function () { this.lay = columnLayout(ALBUMS, 3); this.g = gridOf(this.lay.items); this.cam = this.g.byId.get(st.sel.id).colPos; },
+  size: function () { const S = Math.min(200, st.H * 0.68 / (3 * 1.06)); return { S: S, pitch: S * 1.07, Rd: Math.max(st.W * 0.62, S * 3.2) }; },
+  update: function (dt) {
+    this.cam = ease(this.cam, this.g.byId.get(st.sel.id).colPos, dt, 8);
+    const z = this.size(); const win = $('win');
+    const w = z.S * 1.2; const top = st.H * 0.46 - 1.5 * z.pitch - 12;
+    win.style.width = w.toFixed(0) + 'px'; win.style.marginLeft = (-w / 2).toFixed(0) + 'px';
+    win.style.top = top.toFixed(0) + 'px'; win.style.height = (3 * z.pitch + 24 + 52).toFixed(0) + 'px';
+  },
+  pose: function (colPos, y, z) {
+    const th = (colPos - this.cam) * z.pitch / z.Rd;
+    return { x: z.Rd * Math.sin(th), y: y, z: z.Rd * (Math.cos(th) - 1), ry: th, s: z.S / 200, ang: th };
+  },
+  draws: function () {
+    const z = this.size(); const out = []; const self = this; const reach = z.Rd * 1.6 / z.pitch;
+    this.lay.items.forEach(function (it) {
+      if (Math.abs(it.colPos - self.cam) > reach) { return; }
+      const q = self.pose(it.colPos, (1 - it.row) * z.pitch, z);
+      if (Math.abs(q.ang) < 1.35) { out.push({ key: 'c' + it.a.id, a: it.a, q: q, blur: self.blur ? clamp(Math.abs(q.ang) * 8 - 0.4, 0, 8) : 0 }); }
+    });
+    this.lay.years.forEach(function (y) {
+      if (Math.abs(y.mid - self.cam) > reach) { return; }
+      const q = self.pose(y.mid, 1.5 * z.pitch + 34, z); q.s = 0.9;
+      if (Math.abs(q.ang) < 1.45) { out.push({ key: 'y' + y.year, label: String(y.year), count: 0, dial: true, q: q, blur: self.blur ? clamp(Math.abs(q.ang) * 6, 0, 6) : 0 }); }
+    });
+    return out;
+  },
+  side: function () { return 0; },
+  onSelect: function () {},
+  nav: function (it, kind, dir) { return neighbour(this.g, it, kind, dir); },
+  items: function () { return this.g.items; },
+  pointerFixed: true,
+  controls: function () { return '<b>Dial</b><button class="btn" id="dBlur">Blur away from the window: off</button><small>Up and down pick the row inside the window.</small>'; },
+  wire: function () {
+    const self = this;
+    $('dBlur').addEventListener('click', function () {
+      self.blur = !self.blur;
+      $('dBlur').textContent = 'Blur away from the window: ' + (self.blur ? 'on' : 'off');
+      $('dBlur').classList.toggle('on', self.blur);
+    });
+  }
+};
+
+const V = { A: A, B: B, C: C, D: D };
+
+/* ---------- drawing: only the covers near the view exist in the page ---------- */
+const pool = new Map();
+function clearPool() { pool.forEach(function (e) { e.el.remove(); }); pool.clear(); }
+function draw(list) {
+  const world = $('world'); const seen = new Set();
+  list.forEach(function (d) {
+    let e = pool.get(d.key);
+    if (e === undefined) {
+      const el = document.createElement('div');
+      if (d.a !== undefined) {
+        el.className = 'cv3'; el.dataset.id = String(d.a.id);
+        const img = document.createElement('img'); img.src = d.a.url; img.alt = ''; img.draggable = false; el.appendChild(img);
+        el.title = d.a.title + ' – ' + d.a.artist + ' (' + d.a.year + ')';
+      } else {
+        el.className = d.dial === true ? 'yl dial' : 'yl';
+        el.textContent = d.label;
+        if (d.count > 0) { const sm = document.createElement('small'); sm.textContent = String(d.count); el.appendChild(sm); }
+      }
+      world.appendChild(el);
+      e = { el: el, tf: '', flt: '', on: false };
+      pool.set(d.key, e);
+    }
+    seen.add(d.key);
+    const q = d.q;
+    const tf = 'translate3d(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px,' + q.z.toFixed(1) + 'px) rotateY(' + q.ry.toFixed(4) + 'rad) scale(' + q.s.toFixed(4) + ')';
+    if (tf !== e.tf) { e.el.style.transform = tf; e.tf = tf; }
+    const flt = d.blur > 0.05 ? 'blur(' + d.blur.toFixed(1) + 'px)' : '';
+    if (flt !== e.flt) { e.el.style.filter = flt; e.flt = flt; }
+    if (d.a !== undefined) { const on = d.a.id === st.sel.id; if (on !== e.on) { e.el.classList.toggle('sel', on); e.on = on; } }
+  });
+  pool.forEach(function (e, key) { if (!seen.has(key)) { e.el.remove(); pool.delete(key); } });
+}
+function placePointer(v) {
+  const panel = $('panel').getBoundingClientRect();
+  let x;
+  if (v.pointerFixed) { x = panel.width / 2; }
+  else {
+    const e = pool.get('c' + st.sel.id);
+    if (e === undefined) { x = v.side() < 0 ? 0 : panel.width; }
+    else { const r = e.el.getBoundingClientRect(); x = r.left + r.width / 2 - panel.left; }
+  }
+  $('prism').style.left = clamp(x, 40, panel.width - 40).toFixed(1) + 'px';
+}
+
+/* ---------- panel ---------- */
+function updatePanel() {
+  const a = st.sel; const v = V[st.v];
+  const items = v.items(); const it = items.find(function (x) { return x.a.id === a.id; });
+  assert(it !== undefined, 'selected album is in the current view');
+  const inYear = items.filter(function (x) { return x.a.year === a.year; }).length;
+  $('pimg').src = a.url; $('ptitle').textContent = a.title; $('partist').textContent = a.artist; $('pyear').textContent = String(a.year);
+  $('pinfo').textContent = 'Album ' + (it.n + 1) + ' of ' + items.length + ' · ' + inYear + (inYear === 1 ? ' album' : ' albums') + ' from ' + a.year + (st.v === 'C' && st.playing ? ' · playing' : '');
+}
+function markPlay() { $('bPlay').textContent = st.playing ? '❚❚ Pause' : '▶ Play'; $('bPlay').classList.toggle('on', st.playing); updatePanel(); }
+
+/* ---------- input ---------- */
+function select(it, how) { st.sel = it.a; V[st.v].onSelect(it, how); updatePanel(); }
+function current() { const it = V[st.v].items().find(function (x) { return x.a.id === st.sel.id; }); assert(it !== undefined, 'selected item'); return it; }
+function step(kind, dir) { const v = V[st.v]; const it = v.nav(current(), kind, dir); select(it, 'key'); }
+$('stage').addEventListener('click', function (e) {
+  const c = e.target.closest('.cv3'); if (c === null) { return; }
+  const it = V[st.v].items().find(function (x) { return x.a.id === Number(c.dataset.id); });
+  assert(it !== undefined, 'clicked album is in the view');
+  select(it, 'click');
+});
+$('stage').addEventListener('dblclick', function (e) {
+  const c = e.target.closest('.cv3'); if (c === null || st.v !== 'C') { return; }
+  select(V.C.g.byId.get(Number(c.dataset.id)), 'dbl');
+});
+let wheelAcc = 0;
+$('stage').addEventListener('wheel', function (e) {
+  if (e.target.closest('#ctl') !== null) { return; }
+  e.preventDefault();
+  const unit = e.deltaMode === 0 ? 60 : 1;
+  wheelAcc += (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) / unit;
+  while (Math.abs(wheelAcc) >= 1) { const dir = wheelAcc > 0 ? 1 : -1; wheelAcc -= dir; step('order', dir); }
+}, { passive: false });
+document.addEventListener('keydown', function (e) {
+  if (e.target.tagName === 'INPUT') { return; }
+  const k = e.key;
+  if (k === 'ArrowRight') { step('col', 1); }
+  else if (k === 'ArrowLeft') { step('col', -1); }
+  else if (k === 'ArrowUp') { step('row', 1); }
+  else if (k === 'ArrowDown') { step('row', -1); }
+  else if (k === 'Escape' && st.v === 'C') { V.C.mT = 0; }
+  else if (k === 'Enter' && st.v === 'C') { st.playing = true; V.C.mT = 1; markPlay(); }
+  else if (['1', '2', '3', '4'].includes(k)) { switchTo('ABCD'.charAt(Number(k) - 1)); }
+  else { return; }
+  e.preventDefault();
+});
+$('bPlay').addEventListener('click', function () { st.playing = !st.playing; if (st.playing) { V.C.mT = 1; } markPlay(); });
+$('bBrowse').addEventListener('click', function () { V.C.mT = 0; });
+
+/* ---------- switcher ---------- */
+function switchTo(key) {
+  assert(V[key] !== undefined, 'variant ' + key);
+  st.v = key; const v = V[key];
+  clearPool(); v.build();
+  $('caption').textContent = v.caption;
+  $('tabs').innerHTML = Object.keys(V).map(function (k) { return '<button class="tab' + (k === key ? ' on' : '') + '" data-v="' + k + '">' + V[k].name + '</button>'; }).join(' ');
+  $('ctl').innerHTML = v.controls(); v.wire();
+  $('win').hidden = key !== 'D';
+  $('pbtns').hidden = key !== 'C';
+  if (location.hash !== '#' + key) { history.replaceState(null, '', '#' + key); }
+  updatePanel();
+}
+$('tabs').addEventListener('click', function (e) { const b = e.target.closest('.tab'); if (b !== null) { switchTo(b.dataset.v); } });
+
+function measure() {
+  const s = $('stage');
+  const W = s.clientWidth; const H = s.clientHeight;
+  if (W === st.W && H === st.H) { return; }
+  st.W = W; st.H = H; st.P = Math.max(900, H * 1.75);
+  s.style.perspective = st.P.toFixed(0) + 'px';
+  if (V[st.v].g !== null) { clearPool(); V[st.v].build(); }
+}
+
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  measure();
+  const v = V[st.v];
+  v.update(dt);
+  draw(v.draws());
+  placePointer(v);
+  requestAnimationFrame(tick);
+}
+
+document.documentElement.style.setProperty('--galaxy', galaxyCss());
+measure();
+/* The address can open a variant in a given state, for links and screenshots: #A:flow, #B:50, #C:1 (listening), #C:0.5, #D:blur. */
+function applyArg(key, arg) {
+  if (key === 'A') { const b = document.querySelector('#presets button[data-p="' + arg + '"]'); assert(b !== null, 'preset ' + arg); b.click(); A.cur.b = A.target.b; A.cur.t = A.target.t; }
+  else if (key === 'B') { const b = document.querySelector('#bN button[data-n="' + arg + '"]'); assert(b !== null, 'size ' + arg); b.click(); }
+  else if (key === 'C') { const m = Number(arg); assert(m >= 0 && m <= 1, 'mix ' + arg); C.m = m; C.mT = m; }
+  else { assert(key === 'D' && arg === 'blur', 'argument ' + arg + ' for ' + key); $('dBlur').click(); }
+}
+const hashParts = location.hash.length > 1 ? location.hash.slice(1).split(':') : ['A'];
+/* a third part picks the first album of that year, e.g. #B:400:1996 */
+if (hashParts.length > 2) { st.sel = ALBUMS.find(function (a) { return a.year === Number(hashParts[2]); }); assert(st.sel !== undefined, 'an album from ' + hashParts[2]); }
+switchTo(hashParts[0]);
+if (hashParts.length > 1) { applyArg(hashParts[0], hashParts[1]); }
+markPlay();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

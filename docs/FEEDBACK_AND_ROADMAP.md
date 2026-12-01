@@ -42,6 +42,6 @@ This document summarizes what has already been built through version `0.5.1` and
 - **Unified filter panel, breadcrumbs, and browsing history:** Replace single-click filter replacement with an expandable filter drawer + active filter breadcrumb trail, plus an optional stopwatch browsing history view.
 - **Custom 3D lens icons:** Integrate Coucou's finished top-bar lens icons (including the avatar-inspired People icon direction) styled to match the active album palette.
 - **Parametric spline player bar and GPU shaders:** Replace the flat CSS transport bar with a parametric spline 3D shell and real-time GPU materials/shaders that adapt cleanly across window widths over an editable blue/purple circuit-board backdrop.
-- **Mood fonts:** Apply the seven mood typefaces (Grenze Gotisch, Eczar, BioRhyme, Space Mono, Lato Thin, Fraunces Bold, Cormorant) as display flourishes with aligned baselines and x-heights.
+- **Mood fonts:** Apply the seven bundled mood typefaces (Grenze Gotisch 700, Eczar 500, Cinzel 400, IBM Plex Mono 400, Lato 300, Fraunces 700, EB Garamond 400) as display flourishes with aligned baselines and x-heights.
 - **Discogs library matching, Explore mode, and tag editing:** Match local albums to Discogs releases to unlock full credits, pressings, and dimmed Explore browsing; settle whether tag edits stay in the local database or write back to files with per-album undo.
 - **Offline similarity recommendations and optional local feature-usage telemetry.**

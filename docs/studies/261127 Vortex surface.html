@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vortex surface study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;700&family=Ubuntu:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="261127 Vortex surface assets/matcap.js"></script>
+<script src="261127 Vortex surface assets/fitted_curves.js"></script>
+<script src="261127 Vortex surface assets/blender_shapes.js"></script>
+<style>
+:root {
+  --ink: #fbeefc; --ink-dim: rgba(251, 238, 252, .64); --ink-dark: #241626; --ink-dark-dim: rgba(36, 22, 38, .66);
+  --ctl: #1d1426; --ctl-line: #3a2a4a; --ctl-on: #ff945a;
+  --display: "Grenze Gotisch", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--ctl); color: var(--ink);
+  font: 300 14px/1.35 Ubuntu, "Segoe UI", Arial, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* study controls, outside the material */
+#ctl { padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; border-bottom: 1px solid var(--ctl-line); }
+#ctl h1 { font: 500 24px var(--display); margin: 0 6px 0 0; }
+.grp { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b9a6cc; }
+.seg { display: flex; border: 1px solid var(--ctl-line); border-radius: 6px; overflow: hidden; }
+.seg button { padding: 3px 10px; color: #b9a6cc; border-right: 1px solid var(--ctl-line); font-size: 13px; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: #2e2140; color: var(--ctl-on); }
+.grp input[type=range] { width: 92px; accent-color: var(--ctl-on); }
+.grp .val { min-width: 34px; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hud { margin-left: auto; font-size: 12px; color: #b9a6cc; font-variant-numeric: tabular-nums; }
+#note { flex-basis: 100%; font-size: 12.5px; color: #b9a6cc; margin: 0; }
+
+/* the player, laid out like the app: lists left, browser over the album panel in the middle, playlist right, his player bar below */
+#stage { position: relative; overflow: hidden; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#app { position: absolute; inset: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 310px;
+  grid-template-rows: 60px minmax(0, 1fr) 286px 122px; gap: 16px; padding: 16px 16px 18px; text-shadow: 0 1px 2px rgba(20, 0, 20, .5); }
+.panel { border-radius: 14px; }
+/* everything but the player panel and the main background is flat, in the album's two colours as in the app (set from the shader's OKLab tones) */
+.panel { background: var(--flat-panel); }
+#top { background: var(--flat-bar); }
+#browser { background: var(--flat-deep); }
+#album { background: var(--flat-accent); }
+#search, #mode, .frame { background: var(--flat-well); }
+#album .bigframe { background: var(--flat-accent-deep); }
+.lens.sel, #mode button.sel { background: var(--flat-accent); color: var(--ink-dark); text-shadow: none; }
+.list .row.sel { background: var(--flat-tile); }
+#rows .row.sel { background: var(--flat-accent-deep); }
+.frame.sel { box-shadow: 0 0 0 3px var(--flat-accent); }
+#search.sel { box-shadow: 0 0 0 2px var(--flat-accent); }
+h2 { font: 500 21px var(--display); margin: 0 0 8px 4px; }
+.dim { color: var(--ink-dim); }
+
+#top { grid-column: 1 / 4; display: flex; align-items: center; gap: 4px; padding: 0 16px; }
+#logo { font: 700 27px var(--display); margin-right: 16px; }
+.lens { padding: 7px 13px; border-radius: 9px; color: var(--ink-dim); font-size: 15px; }
+.lens.on { color: var(--ink); }
+#search { margin-left: auto; width: 290px; height: 36px; border-radius: 18px; display: flex; align-items: center; padding: 0 16px; }
+#search input { all: unset; width: 100%; color: var(--ink); font-size: 14px; }
+#search input::placeholder { color: var(--ink-dim); }
+#mode { display: flex; height: 36px; border-radius: 10px; padding: 3px; margin-left: 12px; }
+#mode button { padding: 0 13px; border-radius: 7px; color: var(--ink-dim); }
+#mode button.on { color: var(--ink-dark); text-shadow: none; }
+
+.list { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 14px 12px; }
+#left { grid-column: 1; }
+#right { grid-column: 3; }
+#browser { grid-column: 2; grid-row: 2; }
+#album { grid-column: 2; grid-row: 3; }
+#left, #right { grid-row: 2 / 4; display: grid; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; min-height: 0; }
+.row { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.row .t { overflow: hidden; text-overflow: ellipsis; }
+.row .d { color: var(--ink-dim); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.badge { width: 28px; height: 22px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; font-weight: 500; color: #fff; text-shadow: none; }
+.dot { width: 12px; height: 12px; border-radius: 50%; justify-self: center; }
+
+#browser { padding: 20px; overflow: hidden; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-auto-rows: max-content; gap: 18px; align-content: start; }
+.cov { cursor: pointer; }
+.frame { position: relative; aspect-ratio: 1; border-radius: 11px; }
+.art { position: absolute; inset: 6px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+.cap { margin-top: 7px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cap span { display: block; color: var(--ink-dim); font-size: 11.5px; }
+
+/* the album panel takes the accent tone, with dark ink as in the app */
+#album { padding: 18px 22px; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 24px; color: var(--ink-dark); text-shadow: none; overflow: hidden; }
+#album .bigframe { position: relative; width: 236px; height: 236px; border-radius: 12px; }
+#albHead { display: flex; align-items: baseline; gap: 14px; }
+#albTitle { font: 500 30px/1.1 var(--display); }
+#albArtist { font: 500 22px var(--display); color: var(--ink-dark-dim); }
+#albYear { margin-left: auto; font-size: 22px; font-weight: 300; }
+#rows { columns: 2; column-gap: 28px; margin-top: 12px; }
+#rows .row { break-inside: avoid; color: var(--ink-dark); }
+#rows .row .d, #rows .row .n { color: var(--ink-dark-dim); }
+#rows .row.playing .n { color: var(--ink-dark); font-weight: 500; }
+.related { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 4px; }
+.related .frame { border-radius: 10px; }
+
+/* the player bar: its shape is Coucou's model as fitted curves (fitted_curves.js); the page only places text and click areas on it */
+#player { grid-column: 1 / 4; position: relative; }
+.btn { position: absolute; border-radius: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); }
+.btn svg { width: 38%; height: 38%; fill: none; stroke: var(--ink-dark); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.barText { position: absolute; white-space: nowrap; overflow: hidden; color: var(--ink-dark); text-shadow: none; }
+#now .t { font-size: 15.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+#now .a, #time .dim { color: var(--ink-dark-dim); overflow: hidden; text-overflow: ellipsis; }
+#time { font-variant-numeric: tabular-nums; font-size: 16px; text-align: right; }
+#slot { position: absolute; cursor: pointer; }
+#fill { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 0; border-radius: 3px; }
+
+#fitImg { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(880px, 92%); display: none; border-radius: 8px; }
+#fitCap { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-size: 13px; color: #d9c8ea; display: none; text-align: center; width: min(880px, 92%); }
+#stage.sphere #app { display: none; }
+#stage.sphere #fitImg, #stage.sphere #fitCap { display: block; }
+
+#err { position: fixed; left: 16px; right: 16px; bottom: 16px; padding: 12px 16px; background: #b00020; color: #fff; font: 13px/1.4 monospace;
+  white-space: pre-wrap; border-radius: 8px; display: none; z-index: 99; }
+
+@media (max-width: 1300px) {
+  #app { grid-template-columns: 230px minmax(0, 1fr) 250px; gap: 12px; padding: 12px 12px 14px; }
+  #search { width: 190px; }
+  #album { grid-template-columns: 180px minmax(0, 1fr); gap: 16px; padding: 16px; }
+  #album .bigframe { width: 180px; height: 180px; }
+  #rows { columns: 1; }
+  .lens { padding: 7px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="ctl">
+  <h1>Vortex surface</h1>
+  <div class="grp">Light from <div class="seg" id="cLight"></div></div>
+  <div class="grp">View <div class="seg" id="cView"></div></div>
+  <div class="grp">Oversampling <div class="seg" id="cSS"></div></div>
+  <div class="grp">Relief <input type="range" id="sRelief" min="0" max="2" step="0.05"><span class="val" id="vRelief"></span></div>
+  <div class="grp">Relief size <input type="range" id="sTile" min="150" max="2000" step="10"><span class="val" id="vTile"></span></div>
+  <div class="grp">Depth <input type="range" id="sDepth" min="0.2" max="3" step="0.05"><span class="val" id="vDepth"></span></div>
+  <div class="grp">Colour spread <input type="range" id="sSpread" min="0" max="1.5" step="0.05"><span class="val" id="vSpread"></span></div>
+  <span id="hud"></span>
+  <p id="note"></p>
+</div>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="fitCap"></div>
+  <img id="fitImg" src="261127 Vortex surface assets/fit_check.png" alt="His sphere, the fitted sphere, the difference">
+  <div id="app">
+    <div id="top" class="panel">
+      <span id="logo">Vortex</span>
+      <button class="lens">People</button><button class="lens">Art</button><button class="lens">Time</button><button class="lens">Groups</button><button class="lens">Lists</button>
+      <label id="search"><input id="q" placeholder="Search the library" autocomplete="off"></label>
+      <div id="mode"><button class="on" data-mode="0">Collection</button><button data-mode="1">Explore</button></div>
+    </div>
+    <div id="left">
+      <div id="artists" class="panel list"><h2>Artists</h2><div id="arows"></div></div>
+      <div id="genres" class="panel list"><h2>Genres</h2><div id="grows"></div></div>
+    </div>
+    <div id="browser" class="panel"></div>
+    <div id="album" class="panel">
+      <div class="bigframe"><div class="art" id="albArt"></div></div>
+      <div>
+        <div id="albHead"><span id="albTitle"></span><span id="albArtist"></span><span id="albYear"></span></div>
+        <div id="rows"></div>
+      </div>
+    </div>
+    <div id="right">
+      <div id="queue" class="panel list"><h2>Playlist</h2><div id="qrows"></div></div>
+      <div id="relatedPanel" class="panel list"><h2>Related</h2><div class="related" id="related"></div></div>
+    </div>
+    <div id="player">
+      <div id="now" class="barText"><div class="t" id="nowT"></div><div class="a" id="nowA"></div></div>
+      <div id="time" class="barText"><span id="tNow">0:00</span>&nbsp;<span class="dim">/ <span id="tLen">0:00</span></span></div>
+      <div id="slot"><div id="fill" data-v="fill"></div></div>
+      <button id="prev" class="btn" title="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button>
+      <button id="play" class="btn" title="Play"><svg viewBox="0 0 24 24" id="playIcon"></svg></button>
+      <button id="next" class="btn" title="Next"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button>
+    </div>
+  </div>
+</div>
+<div id="err"></div>
+
+<script>
+'use strict';
+/* No regular expressions anywhere (house rule); every assumption is asserted and a failure shows on the page. */
+function assert(cond, msg) { if (!cond) { throw new Error('Assertion failed: ' + msg); } }
+function showError(text) { const e = document.getElementById('err'); e.textContent = text; e.style.display = 'block'; }
+window.addEventListener('error', function (ev) { showError(ev.message + (ev.error && ev.error.stack ? '\n' + ev.error.stack : '')); });
+const $ = function (id) { const el = document.getElementById(id); assert(el !== null, 'element #' + id); return el; };
+assert(typeof VORTEX_MATCAP === 'object', 'matcap.js loaded from "261127 Vortex surface assets"');
+assert(typeof FITTED_CURVES === 'object', 'fitted_curves.js loaded from "261127 Vortex surface assets"');
+assert(typeof BLENDER_SHAPES === 'object', 'blender_shapes.js loaded from "261127 Vortex surface assets"');
+const FC = FITTED_CURVES.shapes;
+
+/* ---------- his matcap, fitted: eight fills bottom to top, each through a product of soft caps over the normal ---------- */
+const LAYERS = VORTEX_MATCAP.layers;
+const MAXCAPS = 24;
+assert(LAYERS.length === 8, 'eight layers in the fit');
+const capBuf = new Float32Array(MAXCAPS * 4); const layerBuf = new Float32Array(8 * 4);
+(function packCaps() {
+  let c = 0;
+  LAYERS.forEach(function (l, i) {
+    layerBuf.set([c, l.caps.length, 0, 0], i * 4);
+    l.caps.forEach(function (cap) {
+      assert(c < MAXCAPS, 'at most ' + MAXCAPS + ' caps');
+      const w = cap[4];
+      capBuf.set([cap[0] / w, cap[1] / w, cap[2] / w, 0.5 - cap[3] / w], c * 4);
+      c++;
+    });
+  });
+})();
+const H0 = VORTEX_MATCAP.halfVector;
+
+/* ---------- options ---------- */
+const OPTS = {
+  light: [{ key: 'mouse', name: 'Mouse' }, { key: 'active', name: 'Active elements' }, { key: 'both', name: 'Both' }],
+  view: [{ key: 'lit', name: 'Lit' }, { key: 'height', name: 'Height' }, { key: 'normals', name: 'Normals' }, { key: 'sphere', name: 'His sphere (fit check)' }],
+  ss: [{ key: 1, name: '1×' }, { key: 2, name: '2×' }]
+};
+/* the user, 2026-11-27: "Light height 400, Unlit 0.7, Surface color = Album Color", no sliders for them */
+const LIGHT_HEIGHT = 400; const UNLIT = 0.7;
+const st = { light: 'both', view: 'lit', ss: 2, relief: 0.35, tile: 700, depth: 1.0, spread: 1.0 };
+const SAVE = 'vortex-surface-settings-4';
+(function load() {
+  const raw = localStorage.getItem(SAVE);
+  if (raw === null) { return; }
+  const s = JSON.parse(raw);
+  for (const k in st) { if (k in s) { st[k] = s[k]; } }
+})();
+function save() { localStorage.setItem(SAVE, JSON.stringify(st)); }
+let dirty = true;
+
+function buildSeg(id, list, field) {
+  const box = $(id);
+  list.forEach(function (o) {
+    const b = document.createElement('button');
+    b.textContent = o.name; b.dataset.key = String(o.key);
+    b.addEventListener('click', function () { st[field] = o.key; save(); syncControls(); resize(true); dirty = true; });
+    box.appendChild(b);
+  });
+}
+const SLIDERS = [['sRelief', 'vRelief', 'relief', function (v) { return v.toFixed(2); }],
+  ['sTile', 'vTile', 'tile', function (v) { return v + ' px'; }],
+  ['sDepth', 'vDepth', 'depth', function (v) { return v.toFixed(2); }],
+  ['sSpread', 'vSpread', 'spread', function (v) { return v.toFixed(2); }]];
+function syncControls() {
+  [['cLight', 'light'], ['cView', 'view'], ['cSS', 'ss']].forEach(function (p) {
+    Array.from($(p[0]).children).forEach(function (b) { b.classList.toggle('on', b.dataset.key === String(st[p[1]])); });
+  });
+  SLIDERS.forEach(function (s) { $(s[0]).value = st[s[2]]; $(s[1]).textContent = s[3](st[s[2]]); });
+  $('stage').classList.toggle('sphere', st.view === 'sphere');
+  $('note').textContent = 'The shaded material (fitted to Coucou’s painted sphere) is only on the player panel, in the album’s contrast colour, and on the main background and the progress slot, in its main colour; every other panel is flat in the same two colours, as in the app. The player panel is his Blender model as fitted curves: the case with its slot and holes, the centre plate with its top edge rolling back (tighter over the hump) and its cup around the play hole, the buttons as lathe profiles, every edge rounded like his 2 mm shell. The curves keep their shape at the ends and in the centre, and only the plain stretch between them follows the window width. Depth scales every height. Oversampling 2× renders four samples a pixel.';
+}
+buildSeg('cLight', OPTS.light, 'light'); buildSeg('cView', OPTS.view, 'view'); buildSeg('cSS', OPTS.ss, 'ss');
+SLIDERS.forEach(function (s) {
+  const el = $(s[0]);
+  el.addEventListener('input', function () { st[s[2]] = parseFloat(el.value); save(); syncControls(); if (s[2] === 'depth') { barStale = true; } dirty = true; });
+});
+$('fitCap').textContent = 'His sphere, drawn live by the shader (move the mouse to move the light). Below, from fit_matcap.py: his painting, the fitted stack, and their difference ×5 (OKLab, mean ' + VORTEX_MATCAP.fit.meanOklab + ', 95th percentile ' + VORTEX_MATCAP.fit.p95Oklab + ').';
+
+/* ---------- OKLab: his material moved to the album's two hues (a and b move; lightness his, the accent lighter) ---------- */
+function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function toSrgb(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+function labOf(rgb) {
+  const r = toLinear(rgb[0]); const g = toLinear(rgb[1]); const b = toLinear(rgb[2]);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function rgbOfLab(c) {
+  const l = Math.pow(c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2], 3);
+  const m = Math.pow(c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2], 3);
+  const s = Math.pow(c[0] - 0.0894841775 * c[1] - 1.2914855480 * c[2], 3);
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return lin.map(function (v) { return toSrgb(Math.min(1, Math.max(0, v))); });
+}
+function hslRgb(h, s, l) {
+  const a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(function (n) { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
+}
+const TONES = [{ a: 0, b: 0, chroma: 1.0, dL: -0.03 }, { a: 0, b: 0, chroma: 1.15, dL: 0.13 }];
+function toneTarget(i) {
+  const own = VORTEX_MATCAP.meanLab;
+  if (st.view === 'sphere') { return [own[1], own[2]]; }
+  const album = LIB[play.shown];
+  const lab = labOf(hslRgb(i === 0 ? album.bgHue : album.accentHue, 0.65, 0.5));
+  const c = Math.hypot(lab[1], lab[2]); const r = Math.hypot(own[1], own[2]) * TONES[i].chroma;
+  return [lab[1] / c * r, lab[2] / c * r];
+}
+function mapColour(rgb, i) {
+  const from = VORTEX_MATCAP.meanLab; const lab = labOf(rgb); const t = TONES[i];
+  const dL = st.view === 'sphere' ? 0 : t.dL;
+  return rgbOfLab([lab[0] + dL, t.a + (lab[1] - from[1]) * st.spread, t.b + (lab[2] - from[2]) * st.spread]);
+}
+/* the flat colours: the same two tones at fixed lightness steps (the chrome muted, as the app's panels are) */
+const FLAT = [['--flat-bar', 0, 0.40, 0.6], ['--flat-panel', 0, 0.34, 0.6], ['--flat-deep', 0, 0.29, 0.6], ['--flat-well', 0, 0.25, 0.6],
+  ['--flat-tile', 0, 0.23, 0.6], ['--flat-accent', 1, 0.74, 1.0], ['--flat-accent-deep', 1, 0.63, 1.0]];
+let flatKey = '';
+function setFlat() {
+  const css = FLAT.map(function (f) {
+    const t = TONES[f[1]];
+    const c = rgbOfLab([f[2], t.a * f[3], t.b * f[3]]);
+    return 'rgb(' + c.map(function (v) { return Math.round(v * 255); }).join(', ') + ')';
+  });
+  const key = css.join(';');
+  if (key === flatKey) { return; }
+  flatKey = key;
+  FLAT.forEach(function (f, i) { document.documentElement.style.setProperty(f[0], css[i]); });
+}
+const colBuf = [new Float32Array(32), new Float32Array(32)];
+function packColours() {
+  [0, 1].forEach(function (i) { LAYERS.forEach(function (l, k) { const c = mapColour(l.colour, i); colBuf[i].set([c[0], c[1], c[2], 0], k * 4); }); });
+}
+
+/* ---------- an invented library: each cover has a main hue (the chrome) and a vivid hue (the accent), as the app reads them ---------- */
+const ALBUMS = [
+  ['Blue Hours', 'Yusuf Lindqvist', 2003, 230, 40], ['Velvet Static', 'Mara Okafor', 1998, 330, 160], ['Night Ferry', 'The Lantern Coast', 2011, 210, 20],
+  ['Copper Garden', 'Iko Benn', 1979, 15, 85], ['Soft Machines', 'Delphine Aro', 2019, 190, 300], ['Low Tide Radio', 'Kasimir & Hale', 1986, 170, 340],
+  ['Paper Moons', 'Ana Velasco', 2007, 45, 200], ['Saltwater Choir', 'North Pier', 1994, 150, 30], ['Heliotrope', 'Juno Achterberg', 2015, 280, 60],
+  ['Glass Orchard', 'Teo Marlowe', 1972, 100, 320], ['Slow Comet', 'The Quiet Engines', 2001, 250, 180], ['Amber Line', 'Sofia Nakamura', 1989, 345, 50]
+];
+const WORDS_A = ['Morning', 'Silver', 'Hollow', 'Distant', 'Golden', 'Paper', 'Quiet', 'Electric', 'Falling', 'Little', 'Second', 'Burning'];
+const WORDS_B = ['Rooms', 'Signals', 'Harbour', 'Letters', 'Weather', 'Lights', 'Rivers', 'Engines', 'Gardens', 'Echoes', 'Stairs', 'Mirrors'];
+const GENRES = [['House', 320], ['Hip-Hop', 45], ['Techno', 140], ['Rock', 230], ['Classical', 290], ['Electronic', 170], ['Pop', 300], ['Disco', 35], ['Funk', 210], ['Jazz', 25]];
+function rng(seed) { let s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const LIB = ALBUMS.map(function (a, i) {
+  const r = rng(i * 7919 + 17);
+  const tracks = [];
+  const n = 6 + Math.floor(r() * 4);
+  for (let k = 0; k < n; k++) { tracks.push({ title: WORDS_A[Math.floor(r() * 12)] + ' ' + WORDS_B[Math.floor(r() * 12)], len: 150 + Math.floor(r() * 180) }); }
+  const bg = a[3]; const ac = a[4];
+  const art = 'radial-gradient(circle at ' + (25 + r() * 50).toFixed(0) + '% ' + (25 + r() * 50).toFixed(0) + '%, hsl(' + ac + ' 85% 62%) 0 ' + (14 + r() * 12).toFixed(0) + '%, transparent ' + (15 + r() * 13).toFixed(0) + '%), ' +
+    'radial-gradient(circle at ' + (30 + r() * 40).toFixed(0) + '% ' + (40 + r() * 40).toFixed(0) + '%, hsl(' + bg + ' 55% 45%) 0 ' + (26 + r() * 10).toFixed(0) + '%, transparent ' + (38 + r() * 6).toFixed(0) + '%), ' +
+    'linear-gradient(' + Math.floor(r() * 360) + 'deg, hsl(' + bg + ' 50% 26%), hsl(' + ((bg + 340) % 360) + ' 55% 14%))';
+  return { title: a[0], artist: a[1], year: a[2], tracks: tracks, art: art, bgHue: bg, accentHue: ac };
+});
+function fmtTime(s) { const m = Math.floor(s / 60); const r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+
+/* ---------- the player's state ---------- */
+const play = { album: 0, track: 0, pos: 41, playing: false, shown: 0 };
+
+/* light groups: what is selected in a group is marked flat (class "sel") and carries a light, which glides to the next selection */
+function group(lz, radius, power) { return { sel: null, shown: null, rect: null, k: 0, lz: lz, radius: radius, power: power }; }
+const groups = {
+  lens: group(60, 220, 0.9),
+  mode: group(40, 160, 0.6),
+  artist: group(50, 200, 0.7),
+  cover: group(90, 280, 0.9),
+  track: group(50, 200, 0.7),
+  list: group(50, 200, 0.7),
+  field: group(30, 180, 0.9)
+};
+
+function makeRow(parent, lead, title, right, onClick, onDbl) {
+  const r = document.createElement('div'); r.className = 'row';
+  if (typeof lead === 'string') { const n = document.createElement('span'); n.className = 'n'; n.textContent = lead; r.appendChild(n); } else { r.appendChild(lead); }
+  const t = document.createElement('span'); t.className = 't'; t.textContent = title; r.appendChild(t);
+  const d = document.createElement('span'); d.className = 'd'; d.textContent = right; r.appendChild(d);
+  r.addEventListener('click', function () { onClick(r); dirty = true; });
+  if (onDbl !== null) { r.addEventListener('dblclick', onDbl); }
+  parent.appendChild(r);
+  return r;
+}
+ALBUMS.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).forEach(function (a) {
+  const b = document.createElement('span'); b.className = 'badge'; b.style.background = 'hsl(' + a[3] + ' 45% 40%)';
+  const w = a[1].split(' '); b.textContent = (w[0][0] + (w.length > 1 ? w[1][0] : '')).toUpperCase();
+  makeRow($('arows'), b, a[1], '1', function (r) { groups.artist.sel = r; }, null);
+});
+GENRES.forEach(function (g, i) {
+  const d = document.createElement('span'); d.className = 'dot'; d.style.background = 'hsl(' + g[1] + ' 55% 55%)';
+  makeRow($('grows'), d, g[0], String(540 - i * 41), function () {}, null);
+});
+
+const browser = $('browser');
+LIB.forEach(function (a, i) {
+  const c = document.createElement('div'); c.className = 'cov';
+  c.innerHTML = '<div class="frame"><div class="art"></div></div><div class="cap"></div>';
+  c.querySelector('.art').style.background = a.art;
+  c.querySelector('.cap').textContent = a.title;
+  const sp = document.createElement('span'); sp.textContent = a.artist + ' · ' + a.year; c.querySelector('.cap').appendChild(sp);
+  c.addEventListener('click', function () { groups.cover.sel = c.querySelector('.frame'); showAlbum(i); dirty = true; });
+  c.addEventListener('dblclick', function () { startTrack(i, 0); });
+  browser.appendChild(c);
+});
+[7, 3].forEach(function (i) {
+  const c = document.createElement('div'); c.className = 'cov';
+  c.innerHTML = '<div class="frame"><div class="art"></div></div><div class="cap"></div>';
+  c.querySelector('.art').style.background = LIB[i].art; c.querySelector('.cap').textContent = LIB[i].title;
+  c.addEventListener('click', function () { showAlbum(i); dirty = true; });
+  $('related').appendChild(c);
+});
+
+function showAlbum(i) {
+  play.shown = i;
+  const a = LIB[i];
+  $('albTitle').textContent = a.title; $('albArtist').textContent = a.artist; $('albYear').textContent = String(a.year);
+  $('albArt').style.background = a.art;
+  const rows = $('rows'); rows.textContent = '';
+  groups.track.sel = null;
+  a.tracks.forEach(function (t, k) {
+    makeRow(rows, String(k + 1), t.title, fmtTime(t.len), function (r) { groups.track.sel = r; }, function () { startTrack(i, k); });
+  });
+  markPlaying();
+}
+function markPlaying() {
+  const rows = $('rows').children;
+  for (let k = 0; k < rows.length; k++) {
+    const on = play.shown === play.album && k === play.track;
+    rows[k].classList.toggle('playing', on);
+    rows[k].querySelector('.n').textContent = on ? (play.playing ? '▶' : '❙❙') : String(k + 1);
+  }
+}
+function showQueue() {
+  const q = $('qrows'); q.textContent = '';
+  groups.list.sel = null;
+  const a = LIB[play.album];
+  for (let k = play.track; k < Math.min(a.tracks.length, play.track + 6); k++) {
+    const kk = k;
+    makeRow(q, k === play.track ? '▶' : '', a.tracks[k].title, fmtTime(a.tracks[k].len), function (r) { groups.list.sel = r; }, function () { startTrack(play.album, kk); });
+  }
+}
+const PLAY_PATH = '<path d="M8.5 5v14l11-7z"/>';
+const PAUSE_PATH = '<path d="M9 5v14M15 5v14"/>';
+function showPlayer() {
+  const a = LIB[play.album]; const t = a.tracks[play.track];
+  $('nowT').textContent = t.title; $('nowA').textContent = a.artist + ' – ' + a.title;
+  $('playIcon').innerHTML = play.playing ? PAUSE_PATH : PLAY_PATH;
+  $('play').title = play.playing ? 'Pause' : 'Play';
+  $('tLen').textContent = fmtTime(t.len);
+}
+function startTrack(i, k) {
+  play.album = i; play.track = k; play.pos = 0; play.playing = true;
+  showPlayer(); showQueue(); markPlaying(); dirty = true;
+}
+$('play').addEventListener('click', function () { play.playing = !play.playing; showPlayer(); markPlaying(); dirty = true; });
+$('next').addEventListener('click', function () { const n = LIB[play.album].tracks.length; startTrack(play.album, (play.track + 1) % n); });
+$('prev').addEventListener('click', function () { const n = LIB[play.album].tracks.length; startTrack(play.album, (play.track + n - 1) % n); });
+$('slot').addEventListener('click', function (ev) {
+  const r = $('slot').getBoundingClientRect();
+  play.pos = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * LIB[play.album].tracks[play.track].len; dirty = true;
+});
+Array.from(document.querySelectorAll('.lens')).forEach(function (b) { b.addEventListener('click', function () { groups.lens.sel = b; dirty = true; }); });
+Array.from($('mode').children).forEach(function (b) {
+  b.addEventListener('click', function () { Array.from($('mode').children).forEach(function (x) { x.classList.toggle('on', x === b); }); groups.mode.sel = b; dirty = true; });
+});
+$('q').addEventListener('focus', function () { groups.field.sel = $('search'); dirty = true; });
+$('q').addEventListener('blur', function () { groups.field.sel = null; dirty = true; });
+
+/* ---------- his player bar from the fitted curves ---------- */
+/* his model in Blender units: x right, z up, depth toward the camera; heights are relative to the case's front */
+const SHELL = 0.002;          /* his Solidify thickness: every edge rounds over this */
+const FLOOR = 0.0118;         /* his window plane sits this far behind the case's front; it is the bar's ground */
+/* his case and plate are two meshes; his renders of 27 November show them as one body, so their outlines are joined with this rounding */
+const JOIN = 0.010;
+const SWELL = 0.0025;         /* my reading of his earlier 3D render (10:45): the panel bulges this much toward the viewer around the play button */
+const SLOT_DEPTH = 0.005;     /* the progress groove's floor, about as deep as his cups */
+const CENTRE_ZONE = 0.12;     /* control points within this of the middle keep his scale around the centre (hump, buttons) */
+const END_ZONE = 0.08;        /* control points within this of an end keep his scale from that end */
+const PLAY_PX = 72;           /* his play button's width on screen, which sets the scale */
+function bounds(loop) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  loop.fitted.forEach(function (s) { s.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }); });
+  return b;
+}
+const CASE_B = bounds(FC.case.loops[0]);
+const PLATE_B = bounds(FC.plate.loops[0]);
+const CASE_HALF = Math.max(-CASE_B[0], CASE_B[2]);
+const CASE_TOP = CASE_B[3];
+const Z_TOP = Math.max(CASE_B[3], PLATE_B[3]); const Z_BOTTOM = Math.min(CASE_B[1], PLATE_B[1]);
+const CASE_HOLES = FC.case.loops.slice(1);
+const SLOT = CASE_HOLES.reduce(function (best, l) { const b = bounds(l); return (b[2] - b[0]) > (bounds(best)[2] - bounds(best)[0]) ? l : best; });
+assert(bounds(SLOT)[2] - bounds(SLOT)[0] > CASE_HALF, 'the widest hole in the case is the slot');
+
+/* the nine-slice on control points: the centre and the two ends keep his shape; only the plain stretch between them follows the width */
+function barMap(W) {
+  let U = PLAY_PX / (2 * FC.play.lathe.radius);
+  const room = W / 2 - 30;
+  if (room < (CENTRE_ZONE + END_ZONE) * U) { U = room / (CENTRE_ZONE + END_ZONE); }
+  const a0 = CENTRE_ZONE * U; const a1 = W / 2 - END_ZONE * U;
+  function X(x) {
+    const ax = Math.abs(x); const s = x < 0 ? -1 : 1;
+    let v;
+    if (ax <= CENTRE_ZONE) { v = ax * U; } else if (ax >= CASE_HALF - END_ZONE) { v = W / 2 - (CASE_HALF - ax) * U; } else { v = a0 + (ax - CENTRE_ZONE) / (CASE_HALF - END_ZONE - CENTRE_ZONE) * (a1 - a0); }
+    return W / 2 + s * v;
+  }
+  function Y(z) { return (CASE_TOP - z) * U; }
+  return { U: U, X: X, Y: Y };
+}
+/* text and click areas on the bar, placed from the same map (CSS px inside #player) */
+function layoutPlayerDom() {
+  const W = $('player').clientWidth;
+  const m = barMap(W);
+  [['prev', FC.back.lathe], ['play', FC.play.lathe], ['next', FC.forward.lathe]].forEach(function (p) {
+    const el = $(p[0]); const d = 2 * p[1].radius * m.U;
+    el.style.width = d + 'px'; el.style.height = d + 'px';
+    el.style.left = m.X(p[1].centre[0]) + 'px'; el.style.top = m.Y(p[1].centre[1]) + 'px';
+  });
+  const sb = bounds(SLOT);
+  const slot = $('slot');
+  slot.style.left = m.X(sb[0]) + 'px'; slot.style.width = (m.X(sb[2]) - m.X(sb[0])) + 'px';
+  slot.style.top = m.Y(sb[3]) + 'px'; slot.style.height = (m.Y(sb[1]) - m.Y(sb[3])) + 'px';
+  const textTop = m.Y(CASE_TOP) + 16; const textBottom = m.Y(sb[3]) - 6;
+  const plateL = m.X(PLATE_B[0]); const plateR = m.X(PLATE_B[2]);
+  const now = $('now');
+  now.style.left = (m.X(-CASE_HALF) + 34) + 'px'; now.style.width = Math.max(0, plateL - 24 - m.X(-CASE_HALF) - 34) + 'px';
+  now.style.top = textTop + 'px'; now.style.height = (textBottom - textTop) + 'px';
+  const time = $('time');
+  time.style.left = (plateR + 24) + 'px'; time.style.width = Math.max(0, m.X(CASE_HALF) - 34 - plateR - 24) + 'px';
+  time.style.top = (textTop + 10) + 'px';
+}
+
+/* the curves flattened into straight pieces, in the bake's pixels; each loop is a range in one data texture */
+function bez(s, t) {
+  const m = 1 - t;
+  return [m * m * m * s[0][0] + 3 * m * m * t * s[1][0] + 3 * m * t * t * s[2][0] + t * t * t * s[3][0],
+    m * m * m * s[0][1] + 3 * m * m * t * s[1][1] + 3 * m * t * t * s[2][1] + t * t * t * s[3][1]];
+}
+function flatten(s, tol, out, depth) {
+  const d1 = Math.abs((s[1][0] - s[0][0]) * (s[3][1] - s[0][1]) - (s[1][1] - s[0][1]) * (s[3][0] - s[0][0]));
+  const d2 = Math.abs((s[2][0] - s[0][0]) * (s[3][1] - s[0][1]) - (s[2][1] - s[0][1]) * (s[3][0] - s[0][0]));
+  const len = Math.hypot(s[3][0] - s[0][0], s[3][1] - s[0][1]);
+  if (depth >= 10 || (d1 + d2) <= tol * Math.max(len, 1e-6)) { out.push([s[0][0], s[0][1], s[3][0], s[3][1]]); return; }
+  const a = [s[0], mid(s[0], s[1]), mid3(s[0], s[1], s[2]), mid4(s)];
+  const b = [mid4(s), mid3(s[1], s[2], s[3]), mid(s[2], s[3]), s[3]];
+  flatten(a, tol, out, depth + 1); flatten(b, tol, out, depth + 1);
+}
+function mid(p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+function mid3(p, q, r) { return mid(mid(p, q), mid(q, r)); }
+function mid4(s) { return mid(mid3(s[0], s[1], s[2]), mid3(s[1], s[2], s[3])); }
+
+/* a profile curve (x, depth) as a function of x; his curves run left to right, a steep wall included; outside its ends it holds the end values */
+function profileFn(segs) {
+  const xs = []; const ys = [];
+  segs.forEach(function (s) { for (let i = 0; i <= 96; i++) { const q = bez(s, i / 96); xs.push(Math.max(q[0], xs.length ? xs[xs.length - 1] : -Infinity)); ys.push(q[1]); } });
+  return function (x) {
+    if (x <= xs[0]) { return ys[0]; }
+    if (x >= xs[xs.length - 1]) { return ys[ys.length - 1]; }
+    let lo = 0; let hi = xs.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] <= x) { lo = m; } else { hi = m; } }
+    const t = xs[hi] > xs[lo] ? (x - xs[lo]) / (xs[hi] - xs[lo]) : 1;
+    return ys[lo] + t * (ys[hi] - ys[lo]);
+  };
+}
+const LUT_N = 1024;
+const ED = FC.plate.edges;
+const REACH = [ED.topRoll.reach, ED.topRoll.reach, ED.holeCup.reach];
+const LUT = (function () {
+  const t = new Float32Array(LUT_N * 5);
+  function row(r, fn, reach) { for (let i = 0; i < LUT_N; i++) { t[r * LUT_N + i] = fn(i / (LUT_N - 1) * reach); } }
+  const roll = profileFn(ED.topRoll.fitted);
+  const hump = profileFn(ED.topRollHump.fitted);
+  /* over the hump his samples stop at its reach; beyond it the plain roll carries on, scaled to meet it */
+  const hr = ED.topRollHump.reach;
+  const k = roll(hr) < -1e-6 ? hump(hr) / roll(hr) : 0;
+  row(0, roll, REACH[0]);
+  row(1, function (x) { return x <= hr ? hump(x) : roll(x) * k; }, REACH[1]);
+  row(2, profileFn(ED.holeCup.fitted), REACH[2]);
+  /* the buttons: radius over [0, R]; inside the icon's cut the dish stays level */
+  [FC.play.lathe, FC.forward.lathe].forEach(function (lt, i) {
+    const f = profileFn(lt.fitted);
+    row(3 + i, function (x) { return f(Math.max(x, lt.iconRadius)); }, lt.radius);
+  });
+  return t;
+})();
+
+/* ---------- WebGL ---------- */
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+assert(gl !== null, 'WebGL 2 is available in this browser');
+assert(gl.getExtension('EXT_color_buffer_float') !== null, 'float render targets (EXT_color_buffer_float) for the baked bar');
+const MAXE = 44; const MAXL = 8;
+
+const VS = '#version 300 es\nvoid main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }';
+
+/* the normal of a gentle generated relief, so flat panels show more of his sphere; drawn again only when the size changes */
+const FS_RELIEF = `#version 300 es
+precision highp float;
+uniform vec2 u_res; uniform vec2 u_fbo; uniform float u_tile;
+out vec4 o;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+float h(vec2 px) { vec2 q = px / u_tile; return noise(q) * 0.7 + noise(q * 2.1 + 3.7) * 0.3; }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_fbo.y - gl_FragCoord.y) * (u_res / u_fbo);
+  float e = 2.0 * u_res.x / u_fbo.x;
+  float h0 = h(px);
+  vec2 g = vec2(h(px + vec2(e, 0.0)) - h0, h(px + vec2(0.0, e)) - h0) / e * (0.12 * u_tile);
+  o = vec4(normalize(vec3(-g, 1.0)) * 0.5 + 0.5, 1.0);
+}`;
+
+/* his bar baked from the curves, only when the layout changes: height above the bar's ground (px) and tone */
+const FS_BAKE = `#version 300 es
+precision highp float;
+uniform sampler2D u_seg; uniform sampler2D u_lut;
+uniform vec2 u_size;
+uniform sampler2D u_cols; uniform vec2 u_xr;
+uniform ivec2 u_cups; uniform ivec2 u_slot;
+uniform vec4 u_btn[3];
+uniform float u_U; uniform vec3 u_reach; uniform vec4 u_hump; uniform float u_depthPx;
+out vec4 o;
+const float SHELL = ${SHELL.toFixed(5)};
+const float FLOOR = ${FLOOR.toFixed(5)};
+const float JOIN = ${JOIN.toFixed(5)};
+const float SWELL = ${SWELL.toFixed(5)};
+const float SLOT_DEPTH = ${SLOT_DEPTH.toFixed(5)};
+/* distance to the pieces of one loop, and how often a ray to the right crosses them (odd: inside) */
+void scan(ivec2 r, vec2 p, inout float d, inout int cross) {
+  for (int i = r.x; i < r.x + r.y; i++) {
+    vec4 s = texelFetch(u_seg, ivec2(i, 0), 0);
+    vec2 a = s.xy; vec2 ab = s.zw - s.xy;
+    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+    d = min(d, length(p - a - ab * t));
+    if ((s.y > p.y) != (s.w > p.y)) { float x = s.x + (p.y - s.y) / (s.w - s.y) * (s.z - s.x); if (x > p.x) { cross++; } }
+  }
+}
+float lut(int row, float x) {
+  float f = clamp(x, 0.0, 1.0) * ${LUT_N - 1}.0; int i = int(floor(f)); float t = f - float(i);
+  return mix(texelFetch(u_lut, ivec2(i, row), 0).r, texelFetch(u_lut, ivec2(min(i + 1, ${LUT_N - 1}), row), 0).r, t);
+}
+/* his 2 mm shell rounded by subdivision: a quarter circle from the outline back to the front */
+float rim(float d) { float u = 1.0 - min(d / SHELL, 1.0); return -SHELL * (1.0 - sqrt(max(0.0, 1.0 - u * u))); }
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, u_size.y - gl_FragCoord.y);
+  float H = -FLOOR; float tone = 0.0;
+  float u = abs(p.x - u_hump.x) / u_hump.y;
+  float w = u < 1.0 ? exp(-u_hump.z * pow(u, u_hump.w)) : 0.0;
+  /* one continuous panel (his renders of 27 November): per pixel column, the top and bottom of the joined outline, smoothed along x (see bakeBar) */
+  int ix = int(p.x);
+  vec2 c = texelFetch(u_cols, ivec2(ix, 0), 0).rg;
+  float swell = 0.0;
+  if (p.x >= u_xr.x && p.x <= u_xr.y && p.y >= c.x && p.y <= c.y) {
+    vec2 cl = texelFetch(u_cols, ivec2(max(ix - 1, 0), 0), 0).rg; vec2 cr = texelFetch(u_cols, ivec2(ix + 1, 0), 0).rg;
+    /* distances to the top and bottom lines, measured square to them, and to the ends */
+    float dTopPx = (p.y - c.x) * inversesqrt(1.0 + 0.25 * (cr.x - cl.x) * (cr.x - cl.x));
+    float dBotPx = (c.y - p.y) * inversesqrt(1.0 + 0.25 * (cr.y - cl.y) * (cr.y - cl.y));
+    float din = min(min(dTopPx, dBotPx), min(p.x - u_xr.x, u_xr.y - p.x)) / u_U;   /* metres in from the panel's outline */
+    /* the top edge rolls back (his measured roll, tighter over the hump); every edge keeps his shell's rim */
+    float dt = dTopPx / u_U;
+    float roll = mix(lut(0, dt / u_reach.x), lut(1, dt / u_reach.y), w);
+    float edge = min(rim(din), roll);
+    /* around the play button the panel swells toward the viewer, as in his earlier 3D render; it grows in from the edge */
+    swell = SWELL * w * smoothstep(0.0, u_reach.x, din);
+    float hp = swell + edge;
+    /* each button sits in a cup with his measured cup profile; inside the cup is its floor */
+    float dh = 1e9; int ch = 0; scan(u_cups, p, dh, ch);
+    float cupFloor = lut(2, 0.0);
+    hp = (ch & 1) == 1 ? min(hp, swell + cupFloor) : min(hp, swell + lut(2, dh / u_U / u_reach.z));
+    /* the slot is one groove with his shell's rim at its lips; the panel takes the contrast colour, the groove the main colour */
+    float ds = 1e9; int cs = 0; scan(u_slot, p, ds, cs);
+    if ((cs & 1) == 1) { H = -SLOT_DEPTH; tone = 0.0; } else { H = min(hp, rim(ds / u_U)); tone = 1.0; }
+  }
+  for (int k = 0; k < 3; k++) {
+    vec4 B = u_btn[k];
+    float r = length(p - B.xy) / B.z;
+    if (r < 1.0) {
+      float hb = swell + min(lut(int(B.w), r), rim((1.0 - r) * B.z / u_U));   /* his buttons stand on the panel's front */
+      if (hb > H) { H = hb; tone = 1.0; }
+    }
+  }
+  o = vec4((H + FLOOR) * u_depthPx, tone, 0.0, 1.0);
+}`;
+
+/* the oversampled image, averaged down to the screen */
+const FS_DOWN = `#version 300 es
+precision highp float;
+uniform sampler2D u_src; uniform int u_ss;
+out vec4 o;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * u_ss;
+  vec4 s = vec4(0.0);
+  for (int y = 0; y < 4; y++) { if (y >= u_ss) { break; }
+    for (int x = 0; x < 4; x++) { if (x >= u_ss) { break; } s += texelFetch(u_src, b + ivec2(x, y), 0); } }
+  o = s / float(u_ss * u_ss);
+}`;
+
+/* the UI's shapes and the baked bar give the normal and the tone; his fitted stack gives the colour */
+const FS_MAIN = `#version 300 es
+precision highp float;
+#define MAXE ${MAXE}
+#define MAXL ${MAXL}
+#define MAXCAPS ${MAXCAPS}
+uniform vec2 u_res; uniform float u_dpr;
+uniform int u_ne; uniform vec4 u_rect[MAXE]; uniform vec4 u_shape[MAXE]; uniform vec4 u_emit[MAXE];
+uniform vec4 u_barRect; uniform sampler2D u_bar;
+uniform int u_nl; uniform vec4 u_lpos[MAXL]; uniform vec4 u_lmisc[MAXL];
+uniform vec4 u_cap[MAXCAPS]; uniform vec4 u_layer[8]; uniform vec4 u_col0[8]; uniform vec4 u_col1[8];
+uniform vec3 u_h0; uniform float u_unlit; uniform float u_relief;
+uniform sampler2D u_reliefTex;
+uniform int u_view; uniform vec3 u_sphereH;
+out vec4 o;
+
+/* his eight fills, each through its caps, normal blending in his order (in the document's gamma, as Photoshop does) */
+vec3 matcap(vec3 n, int tone) {
+  vec3 col = tone == 0 ? u_col0[0].rgb : u_col1[0].rgb;
+  for (int i = 1; i < 8; i++) {
+    int c0 = int(u_layer[i].x); int nc = int(u_layer[i].y);
+    float m = 1.0;
+    for (int k = 0; k < 3; k++) {
+      if (k >= nc) { break; }
+      vec4 c = u_cap[c0 + k];
+      float x = clamp(dot(n, c.xyz) + c.w, 0.0, 1.0);
+      m *= x * x * (3.0 - 2.0 * x);
+    }
+    col = mix(col, tone == 0 ? u_col0[i].rgb : u_col1[i].rgb, m);
+  }
+  return col;
+}
+vec3 turn(vec3 v, vec3 a, vec3 b) {
+  vec3 ax = cross(a, b); float s = length(ax); float c = dot(a, b);
+  if (s < 1e-5) { return v; }
+  ax /= s;
+  return v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c);
+}
+/* rounded box: distance and its gradient (after Inigo Quilez) */
+vec3 sdg(vec2 p, vec2 b, float r) {
+  vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+  vec2 w = abs(p) - (b - r);
+  float g = max(w.x, w.y);
+  vec2 q = max(w, 0.0);
+  float l = length(q);
+  vec2 grad = s * ((g > 0.0) ? q / l : ((w.x > w.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0)));
+  return vec3(((g > 0.0) ? l : g) - r, grad);
+}
+/* the rounded edge of his thin solidified shells: a quarter circle from the outline (t = 0) to the full height (t = 1) */
+float prof(float t, out float dp) {
+  if (t <= 0.0) { dp = 0.0; return 0.0; }
+  float tt = max(t, 0.02); float s = sqrt(tt * (2.0 - tt)); dp = (1.0 - tt) / s; return s;
+}
+/* the page's panels and fields on top: height, gradient, tone (the topmost shape wins), light given off, contact shading */
+void geom(vec2 p, inout float H, inout vec2 dH, inout float tone, out vec3 em, out float ao) {
+  em = vec3(0.0); ao = 1.0;
+  for (int i = 0; i < MAXE; i++) {
+    if (i >= u_ne) { break; }
+    vec4 R = u_rect[i]; vec4 S = u_shape[i]; vec2 d = p - R.xy;
+    float reach = max(S.z, 0.0) * 3.0 + 1.0;
+    if (abs(d.x) > R.z + reach || abs(d.y) > R.w + reach) { continue; }
+    vec3 g = sdg(d, R.zw, S.x);
+    if (g.x > 0.0) {
+      if (S.z > 0.0) { ao *= 1.0 - 0.32 * exp(-g.x / (0.9 * S.z + 1.0)); }
+      continue;
+    }
+    float t = clamp(-g.x / S.y, 0.0, 1.0);
+    float dp; float pr = prof(t, dp);
+    H += S.z * pr;
+    if (t > 0.0 && t < 1.0) { dH += S.z * dp * (-g.yz / S.y); }
+    float inside = clamp(-g.x + 0.5, 0.0, 1.0);
+    em += u_emit[i].rgb * inside;
+    tone = mix(tone, u_emit[i].a, inside);
+  }
+}
+/* the baked bar: its height and tone, the gradient by central differences (one texel is one sample) */
+float barH(ivec2 t) { t = clamp(t, ivec2(0), ivec2(u_barRect.zw) - 1); return texelFetch(u_bar, t, 0).r; }
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  if (u_view == 3) {
+    vec2 c = 0.5 * u_res - vec2(0.0, 0.13 * u_res.y); float R = 0.3 * min(u_res.x, u_res.y);
+    vec2 q = (px - c) / R; float r2 = dot(q, q);
+    if (r2 > 1.0) { o = vec4(vec3(0.07, 0.05, 0.09), 1.0); return; }
+    o = vec4(matcap(turn(vec3(q, sqrt(1.0 - r2)), u_sphereH, u_h0), 0), 1.0);
+    return;
+  }
+  float H = 0.0; vec2 dH = vec2(0.0); float tone = 0.0;
+  vec2 q = px - u_barRect.xy;
+  if (q.x >= 0.0 && q.y >= 0.0 && q.x < u_barRect.z && q.y < u_barRect.w) {
+    ivec2 t = ivec2(int(q.x), int(u_barRect.w) - 1 - int(q.y));
+    vec4 b = texelFetch(u_bar, t, 0);
+    H = b.r; tone = b.g;
+    dH = vec2(barH(t + ivec2(1, 0)) - barH(t - ivec2(1, 0)), barH(t - ivec2(0, 1)) - barH(t + ivec2(0, 1))) * 0.5;
+  }
+  vec3 em; float ao; geom(px, H, dH, tone, em, ao);
+  vec3 nr = texture(u_reliefTex, gl_FragCoord.xy / u_res).rgb * 2.0 - 1.0;
+  vec3 N = normalize(vec3(-dH + u_relief * nr.xy / max(nr.z, 0.2), 1.0));
+  if (u_view == 1) { o = vec4(vec3(clamp(0.3 + H / (40.0 * u_dpr), 0.0, 1.0)), 1.0); return; }
+  if (u_view == 2) { o = vec4(N * 0.5 + 0.5, 1.0); return; }
+
+  /* each light turns his material toward itself; where none reaches it stays as he painted it, at the unlit level */
+  vec3 P = vec3(px, H);
+  vec3 hsum = vec3(0.0); float lit = 0.0;
+  for (int l = 0; l < MAXL; l++) {
+    if (l >= u_nl) { break; }
+    vec4 LP = u_lpos[l];
+    vec3 Lv = LP.xyz - P; float d = length(Lv); vec3 L = Lv / d;
+    float w = u_lmisc[l].x / (1.0 + d * d / (LP.w * LP.w)) * smoothstep(-0.2, 0.3, dot(N, L));
+    hsum += w * normalize(L + vec3(0.0, 0.0, 1.0));
+    lit += w;
+  }
+  vec3 n0 = turn(N, normalize(hsum + max(0.0, 1.0 - lit) * u_h0), u_h0);
+  vec3 col = tone < 0.002 ? matcap(n0, 0) : (tone > 0.998 ? matcap(n0, 1) : mix(matcap(n0, 0), matcap(n0, 1), tone));
+  vec3 lin = pow(col, vec3(2.2)) * (u_unlit + (1.0 - u_unlit) * min(lit, 1.0)) * ao + em;
+  o = vec4(pow(min(lin, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  assert(gl.getShaderParameter(s, gl.COMPILE_STATUS), 'shader compiles:\n' + gl.getShaderInfoLog(s));
+  return s;
+}
+function program(fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  assert(gl.getProgramParameter(p, gl.LINK_STATUS), 'program links:\n' + gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.split('[')[0]; u[name] = gl.getUniformLocation(p, info.name); }
+  return { p: p, u: u };
+}
+const progRelief = program(FS_RELIEF);
+const progBake = program(FS_BAKE);
+const progMain = program(FS_MAIN);
+const progDown = program(FS_DOWN);
+gl.bindVertexArray(gl.createVertexArray());
+
+function makeTarget(w, h, filter, format) {
+  const f = { w: w, h: h, fb: gl.createFramebuffer(), tex: gl.createTexture() };
+  gl.bindTexture(gl.TEXTURE_2D, f.tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
+  assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, 'framebuffer complete');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return f;
+}
+function freeTarget(f) { gl.deleteFramebuffer(f.fb); gl.deleteTexture(f.tex); }
+function dataTexture(internal, format, w, h, data) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, gl.FLOAT, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  return t;
+}
+const lutTex = dataTexture(gl.R32F, gl.RED, LUT_N, 5, LUT);
+
+/* ---------- shapes and lights from the page ---------- */
+/* only the progress fill is drawn into the shader here: flat (no bevel without a model behind it), in the main colour, glowing a little */
+const KINDS = {
+  fill: { h: 0, bevel: 1 }
+};
+const stage = $('stage');
+const rectBuf = new Float32Array(MAXE * 4); const shapeBuf = new Float32Array(MAXE * 4); const emitBuf = new Float32Array(MAXE * 4);
+const lposBuf = new Float32Array(MAXL * 4); const lmiscBuf = new Float32Array(MAXL * 4);
+let dpr = 1;   /* device px per CSS px, times the oversampling */
+let sr = null;
+
+function boxOf(el) {
+  const r = el.getBoundingClientRect();
+  return [(r.left - sr.left) * dpr, (r.top - sr.top) * dpr, r.width * dpr, r.height * dpr];
+}
+function visibleBox(el) {
+  const b = boxOf(el);
+  const panel = el.parentElement.closest('.panel');
+  if (panel === null) { return b[2] >= 1 && b[3] >= 1 ? b : null; }
+  const c = boxOf(panel);
+  const x0 = Math.max(b[0], c[0]); const y0 = Math.max(b[1], c[1]);
+  const x1 = Math.min(b[0] + b[2], c[0] + c[2]); const y1 = Math.min(b[1] + b[3], c[1] + c[3]);
+  return x1 - x0 >= 1 && y1 - y0 >= 1 ? [x0, y0, x1 - x0, y1 - y0] : null;
+}
+function shapes() {
+  const list = [];
+  document.querySelectorAll('[data-v]').forEach(function (el) {
+    const kind = KINDS[el.dataset.v]; assert(kind !== undefined, 'shape kind ' + el.dataset.v);
+    const b = visibleBox(el);
+    if (b === null) { return; }
+    const half = Math.min(b[2], b[3]) / 2;
+    const radius = Math.min(half, parseFloat(getComputedStyle(el).borderTopLeftRadius) * dpr);
+    list.push({ b: b, r: radius, bevel: Math.min(half, kind.bevel * dpr), h: kind.h * dpr * st.depth, emit: 0.35, tone: 0 });
+  });
+  assert(list.length <= MAXE, 'at most ' + MAXE + ' shapes (' + list.length + ')');
+  /* the glow takes his orange highlight turned to the main colour */
+  const accent = mapColour(LAYERS[4].colour, 0).map(function (c) { return Math.pow(c, 2.2); });
+  rectBuf.fill(0); shapeBuf.fill(0); emitBuf.fill(0);
+  list.forEach(function (s, i) {
+    rectBuf.set([s.b[0] + s.b[2] / 2, s.b[1] + s.b[3] / 2, s.b[2] / 2, s.b[3] / 2], i * 4);
+    shapeBuf.set([s.r, Math.max(s.bevel, 0.5), s.h, 1], i * 4);
+    emitBuf.set([accent[0] * s.emit, accent[1] * s.emit, accent[2] * s.emit, s.tone], i * 4);
+  });
+  return list.length;
+}
+
+/* ---------- the bar's bake: the curves through the map, into the bake's pixels ---------- */
+let barStale = true; let barTarget = null; let segTex = null; let colsTex = null; const barRect = new Float32Array(4);
+let bakeInfo = '';
+function bakeBar() {
+  const t0 = performance.now();
+  const player = $('player');
+  const pb = boxOf(player);
+  const m = barMap(player.clientWidth);
+  const U = m.U * dpr;
+  const top = Math.floor(pb[1] + m.Y(Z_TOP) * dpr - 4 * dpr);
+  const left = Math.floor(pb[0]);
+  const w = Math.ceil(pb[2]); const h = Math.ceil(m.Y(Z_BOTTOM) * dpr - m.Y(Z_TOP) * dpr + 8 * dpr);
+  barRect.set([left, top, w, h]);
+  function P(q) { return [pb[0] - left + m.X(q[0]) * dpr, pb[1] - top + m.Y(q[1]) * dpr]; }
+  const pieces = [];
+  /* the curves of some loops, flattened into straight pieces in the bake's pixels */
+  function piecesOf(loops, keep) {
+    const out = [];
+    loops.forEach(function (l) {
+      l.fitted.forEach(function (s) {
+        if (keep !== null && !keep(s)) { return; }
+        flatten(s.map(P), 0.2 * dpr, out, 0);
+      });
+    });
+    return out;
+  }
+  function push(list) {
+    const start = pieces.length / 4;
+    list.forEach(function (o) { pieces.push(o[0], o[1], o[2], o[3]); });
+    return [start, list.length];
+  }
+  /* the joined panel as one column profile: for every pixel column, the topmost and bottommost point of either outline
+     (case or plate; both are x-monotone bars), then smoothed along x so that where the plate ends the panel steps down
+     to the case in one S-curve, as in his render of 10:42 */
+  const colTop = new Float32Array(w).fill(Infinity); const colBot = new Float32Array(w).fill(-Infinity);
+  piecesOf([FC.case.loops[0], FC.plate.loops[0]], null).forEach(function (q) {
+    const x0 = Math.min(q[0], q[2]); const x1 = Math.max(q[0], q[2]);
+    for (let i = Math.max(0, Math.ceil(x0 - 0.5)); i <= Math.min(w - 1, Math.floor(x1 - 0.5)); i++) {
+      const x = i + 0.5; const t = x1 > x0 ? (x - q[0]) / (q[2] - q[0]) : 0;
+      const y = q[1] + t * (q[3] - q[1]);
+      colTop[i] = Math.min(colTop[i], y); colBot[i] = Math.max(colBot[i], y);
+    }
+  });
+  let xL = -1; let xR = -1;
+  for (let i = 0; i < w; i++) { if (colTop[i] < Infinity) { if (xL < 0) { xL = i; } xR = i; } }
+  assert(xL >= 0 && xR > xL, 'the panel has columns');
+  const sigma = JOIN * U / 2; const rad = Math.ceil(3 * sigma);
+  const cols = new Float32Array(w * 2);
+  for (let i = 0; i < w; i++) {
+    let st0 = 0; let sb0 = 0; let n0 = 0;
+    for (let j = Math.max(xL, i - rad); j <= Math.min(xR, i + rad); j++) {
+      const g = Math.exp(-0.5 * ((j - i) / sigma) * ((j - i) / sigma));
+      st0 += colTop[j] * g; sb0 += colBot[j] * g; n0 += g;
+    }
+    cols[i * 2] = i >= xL && i <= xR ? st0 / n0 : 1e6; cols[i * 2 + 1] = i >= xL && i <= xR ? sb0 / n0 : -1e6;
+  }
+  if (colsTex !== null) { gl.deleteTexture(colsTex); }
+  colsTex = dataTexture(gl.RG32F, gl.RG, w, 1, cols);
+  const ranges = {
+    cups: push(piecesOf(CASE_HOLES.filter(function (l) { return l !== SLOT; }), null)), slot: push(piecesOf([SLOT], null))
+  };
+  const n = pieces.length / 4;
+  assert(n <= gl.getParameter(gl.MAX_TEXTURE_SIZE), 'the flattened curves fit in one texture row');
+  if (segTex !== null) { gl.deleteTexture(segTex); }
+  segTex = dataTexture(gl.RGBA32F, gl.RGBA, n, 1, new Float32Array(pieces));
+  if (barTarget !== null) { freeTarget(barTarget); }
+  barTarget = makeTarget(w, h, gl.NEAREST, gl.RG32F);
+  const btn = new Float32Array(12);
+  [[FC.back.lathe, 4], [FC.play.lathe, 3], [FC.forward.lathe, 4]].forEach(function (p, i) {
+    const c = P(p[0].centre);
+    btn.set([c[0], c[1], p[0].radius * U, p[1]], i * 4);
+  });
+  const hb = BLENDER_SHAPES.hump;
+  const u = progBake.u;
+  gl.useProgram(progBake.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, barTarget.fb);
+  gl.viewport(0, 0, w, h);
+  gl.uniform2f(u.u_size, w, h);
+  ['cups', 'slot'].forEach(function (k) { gl.uniform2i(u['u_' + k], ranges[k][0], ranges[k][1]); });
+  gl.uniform2f(u.u_xr, xL + 0.5, xR + 0.5);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, colsTex); gl.uniform1i(u.u_cols, 2);
+  gl.uniform4fv(u.u_btn, btn);
+  gl.uniform1f(u.u_U, U);
+  gl.uniform3f(u.u_reach, REACH[0], REACH[1], REACH[2]);
+  gl.uniform4f(u.u_hump, P([0, 0])[0], hb.halfWidth * U, hb.a, hb.p);
+  gl.uniform1f(u.u_depthPx, U * st.depth);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, segTex); gl.uniform1i(u.u_seg, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(u.u_lut, 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.finish();
+  bakeInfo = ' · bar baked from ' + n + ' curve pieces in ' + (performance.now() - t0).toFixed(0) + ' ms';
+  barStale = false;
+}
+
+const mouse = { x: 0, y: 0, inside: false, k: 0 };
+stage.addEventListener('pointermove', function (ev) { const r = stage.getBoundingClientRect(); mouse.x = ev.clientX - r.left; mouse.y = ev.clientY - r.top; mouse.inside = true; dirty = true; });
+stage.addEventListener('pointerleave', function () { mouse.inside = false; dirty = true; });
+const playK = { v: 0 };
+
+function lights() {
+  const ls = [];
+  if (st.light !== 'active' && mouse.k > 0.005) { ls.push([mouse.x * dpr, mouse.y * dpr, LIGHT_HEIGHT * dpr, 480 * dpr, 1.0 * mouse.k]); }
+  if (st.light !== 'mouse') {
+    for (const name in groups) {
+      const g = groups[name];
+      if (g.rect === null || g.k < 0.005) { continue; }
+      ls.push([g.rect[0] + g.rect[2] / 2, g.rect[1] + g.rect[3] / 2, g.lz * dpr, g.radius * dpr, g.power * g.k]);
+    }
+    const tb = boxOf($('slot'));
+    const f = play.pos / LIB[play.album].tracks[play.track].len;
+    if (ls.length < MAXL) { ls.push([tb[0] + 2 * dpr + f * (tb[2] - 4 * dpr), tb[1] + tb[3] / 2, 40 * dpr, 240 * dpr, 0.5 + 0.5 * playK.v]); }
+  }
+  assert(ls.length <= MAXL, 'at most ' + MAXL + ' lights');
+  lposBuf.fill(0); lmiscBuf.fill(0);
+  ls.forEach(function (l, i) { lposBuf.set([l[0], l[1], l[2], l[3]], i * 4); lmiscBuf.set([l[4], 0, 0, 0], i * 4); });
+  return ls.length;
+}
+function sphereH(W, Hh) {
+  if (!mouse.inside) { return H0; }
+  const R = 0.3 * Math.min(W, Hh);
+  const cx = W / 2; const cy = Hh / 2 - 0.13 * Hh;
+  const L = [(mouse.x * dpr - cx) / R, (mouse.y * dpr - cy) / R, 0.8];
+  const ll = Math.hypot(L[0], L[1], L[2]);
+  const h = [L[0] / ll, L[1] / ll, L[2] / ll + 1];
+  const hl = Math.hypot(h[0], h[1], h[2]);
+  return [h[0] / hl, h[1] / hl, h[2] / hl];
+}
+
+/* ---------- timing ---------- */
+const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+const queries = [];
+let gpuAvg = null;
+function pollQueries() {
+  while (queries.length > 0) {
+    const q = queries[0];
+    if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { break; }
+    queries.shift();
+    if (!gl.getParameter(timerExt.GPU_DISJOINT_EXT)) {
+      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+      gpuAvg = gpuAvg === null ? ms : gpuAvg * 0.9 + ms * 0.1;
+    }
+    gl.deleteQuery(q);
+  }
+}
+
+/* ---------- frame ---------- */
+let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
+function approach(cur, target, dt, rate) { return cur + (target - cur) * (1 - Math.exp(-dt * rate)); }
+let relief = null; let big = null; let lastTile = null;
+
+function resize(force) {
+  const w = Math.round(stage.clientWidth * window.devicePixelRatio); const h = Math.round(stage.clientHeight * window.devicePixelRatio);
+  if (!force && canvas.width === w && canvas.height === h && big !== null && big.w === w * st.ss) { return; }
+  canvas.width = w; canvas.height = h;
+  dpr = window.devicePixelRatio * st.ss;
+  if (big !== null) { freeTarget(big); }
+  big = makeTarget(w * st.ss, h * st.ss, gl.NEAREST, gl.RGBA8);
+  if (relief !== null) { freeTarget(relief); }
+  relief = makeTarget(Math.max(1, Math.round(w * st.ss / 2)), Math.max(1, Math.round(h * st.ss / 2)), gl.LINEAR, gl.RGBA8);
+  relief.stale = true;
+  layoutPlayerDom();
+  barStale = true;
+  dirty = true;
+}
+new ResizeObserver(function () { resize(false); }).observe(stage);
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  sr = stage.getBoundingClientRect();
+  let moving = false;
+  for (const name in groups) {
+    const g = groups[name];
+    if (g.shown !== g.sel) {
+      if (g.shown !== null) { g.shown.classList.remove('sel'); }
+      if (g.sel !== null) { g.sel.classList.add('sel'); }
+      g.shown = g.sel;
+    }
+    const target = g.sel !== null && g.sel.isConnected ? visibleBox(g.sel) : null;
+    if (target !== null) {
+      if (g.rect === null || g.k < 0.01) { g.rect = target.slice(); }
+      for (let i = 0; i < 4; i++) { const v = approach(g.rect[i], target[i], dt, 14); if (Math.abs(v - target[i]) > 0.3) { moving = true; } g.rect[i] = v; }
+    }
+    const kt = target === null ? 0 : 1;
+    g.k = approach(g.k, kt, dt, target === null ? 7 : 10);
+    if (Math.abs(g.k - kt) > 0.004) { moving = true; }
+  }
+  const mt = mouse.inside ? 1 : 0;
+  mouse.k = approach(mouse.k, mt, dt, 8); if (Math.abs(mouse.k - mt) > 0.004) { moving = true; }
+  const pt = play.playing ? 1 : 0;
+  playK.v = approach(playK.v, pt, dt, 6); if (Math.abs(playK.v - pt) > 0.004) { moving = true; }
+  [0, 1].forEach(function (i) {
+    const tg = toneTarget(i);
+    TONES[i].a = approach(TONES[i].a, tg[0], dt, 5); TONES[i].b = approach(TONES[i].b, tg[1], dt, 5);
+    if (Math.abs(TONES[i].a - tg[0]) + Math.abs(TONES[i].b - tg[1]) > 1e-4) { moving = true; }
+  });
+  setFlat();
+  if (play.playing) {
+    play.pos += dt;
+    const len = LIB[play.album].tracks[play.track].len;
+    if (play.pos >= len) { startTrack(play.album, (play.track + 1) % LIB[play.album].tracks.length); }
+    moving = true;
+  }
+  const t = LIB[play.album].tracks[play.track];
+  $('fill').style.width = 'calc(' + (100 * play.pos / t.len).toFixed(3) + '% - ' + (4 * play.pos / t.len).toFixed(2) + 'px)';
+  $('tNow').textContent = fmtTime(play.pos);
+  if (st.tile !== lastTile) { relief.stale = true; lastTile = st.tile; }
+
+  if (dirty || moving) {
+    dirty = false;
+    draw();
+    frames++;
+  }
+  fpsT += dt;
+  if (fpsT >= 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; }
+  if (timerExt !== null) { pollQueries(); }
+  $('hud').textContent = (gpuAvg === null ? 'GPU time not measurable here' : 'GPU ' + gpuAvg.toFixed(2) + ' ms a frame') + ' · ' + Math.round(fps) + ' redraws/s · ' + big.w + '×' + big.h + ' samples' + bakeInfo;
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  if (barStale && st.view !== 'sphere') { bakeBar(); }
+  const q = timerExt !== null ? gl.createQuery() : null;
+  if (q !== null) { gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q); }
+  if (relief.stale) {
+    gl.useProgram(progRelief.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, relief.fb);
+    gl.viewport(0, 0, relief.w, relief.h);
+    gl.uniform2f(progRelief.u.u_res, big.w, big.h);
+    gl.uniform2f(progRelief.u.u_fbo, relief.w, relief.h);
+    gl.uniform1f(progRelief.u.u_tile, st.tile * dpr);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    relief.stale = false;
+  }
+  const sphere = st.view === 'sphere';
+  const ne = sphere ? 0 : shapes(); const nl = sphere ? 0 : lights();
+  packColours();
+  const u = progMain.u;
+  gl.useProgram(progMain.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, big.fb);
+  gl.viewport(0, 0, big.w, big.h);
+  gl.uniform2f(u.u_res, big.w, big.h);
+  gl.uniform1f(u.u_dpr, dpr);
+  gl.uniform1i(u.u_ne, ne); gl.uniform4fv(u.u_rect, rectBuf); gl.uniform4fv(u.u_shape, shapeBuf); gl.uniform4fv(u.u_emit, emitBuf);
+  gl.uniform4fv(u.u_barRect, sphere ? new Float32Array(4) : barRect);
+  gl.uniform1i(u.u_nl, nl); gl.uniform4fv(u.u_lpos, lposBuf); gl.uniform4fv(u.u_lmisc, lmiscBuf);
+  gl.uniform4fv(u.u_cap, capBuf); gl.uniform4fv(u.u_layer, layerBuf); gl.uniform4fv(u.u_col0, colBuf[0]); gl.uniform4fv(u.u_col1, colBuf[1]);
+  gl.uniform3fv(u.u_h0, H0); gl.uniform1f(u.u_unlit, UNLIT); gl.uniform1f(u.u_relief, st.relief);
+  gl.uniform1i(u.u_view, OPTS.view.findIndex(function (v) { return v.key === st.view; }));
+  gl.uniform3fv(u.u_sphereH, sphereH(big.w, big.h));
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, relief.tex); gl.uniform1i(u.u_reliefTex, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, barTarget !== null ? barTarget.tex : relief.tex); gl.uniform1i(u.u_bar, 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(progDown.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, big.tex); gl.uniform1i(progDown.u.u_src, 0);
+  gl.uniform1i(progDown.u.u_ss, st.ss);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (q !== null) { gl.endQuery(timerExt.TIME_ELAPSED_EXT); queries.push(q); }
+}
+
+syncControls();
+groups.lens.sel = document.querySelectorAll('.lens')[1];
+groups.mode.sel = $('mode').children[0];
+groups.cover.sel = browser.children[0].querySelector('.frame');
+showAlbum(0); showPlayer(); showQueue();
+groups.track.sel = $('rows').children[2];
+groups.artist.sel = $('arows').children[3];
+[0, 1].forEach(function (i) { const tg = toneTarget(i); TONES[i].a = tg[0]; TONES[i].b = tg[1]; });
+resize(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
