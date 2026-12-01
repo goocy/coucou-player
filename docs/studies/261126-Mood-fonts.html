@@ -903,7 +903,7 @@ function two(n) { return (n < 10 ? '0' : '') + n; }
 function answerText() {
   const d = new Date();
   const when = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
-  const parts = ['Coucou player study: Mood fonts (docs/studies/261126 Mood fonts.html), copied ' + when];
+  const parts = ['Coucou player study: Mood fonts (docs/studies/261126-Mood-fonts.html), copied ' + when];
   parts.push(block('The player · Where the mood font applies', 2, 'q2', pickAnswer('q2')));
   parts.push(block('The player · Moods per album', 3, 'q3', pickAnswer('q3')));
   const changed = ALBUMS.filter(function (a) { return a.mood !== a.mood0; });

@@ -4,7 +4,7 @@ Category: Design, decided by Coucou (one point to settle)
 
 Status: open
 
-Where: [../studies/261126 Mood fonts.html](../studies/261126%20Mood%20fonts.html); `ui/fonts/` and `ui/fonts.css` (all seven chosen mood fonts bundled offline); later `ui/index.html` (title and artist in the album panel, and the album's mood)
+Where: [../studies/261126-Mood-fonts.html](../studies/261126-Mood-fonts.html); `ui/fonts/` and `ui/fonts.css` (all seven chosen mood fonts bundled offline); later `ui/index.html` (title and artist in the album panel, and the album's mood)
 
 ## His words
 

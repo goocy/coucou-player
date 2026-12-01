@@ -1652,7 +1652,7 @@ function syncAnswers() {
 }
 function stamp() { const d = new Date(); const p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 function answersText() {
-  const lines = ['Coucou player study: Browsing (docs/studies/261126 Browsing.html), copied ' + stamp(), ''];
+  const lines = ['Coucou player study: Browsing (docs/studies/261126-Browsing.html), copied ' + stamp(), ''];
   SECTIONS.forEach(function (s) {
     lines.push('== ' + s.n + '. ' + s.title + ' ==');
     QUESTIONS.filter(function (q) { return q.sec === s.n; }).forEach(function (q) {

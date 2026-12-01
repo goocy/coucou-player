@@ -2,9 +2,9 @@
 
 Category: Adjustment, study and app
 
-Status: open for the app; Mood fonts study updated 2026-11-27 (shared baseline and x-height matching implemented in [../studies/261126 Mood fonts.html](../studies/261126%20Mood%20fonts.html))
+Status: open for the app; Mood fonts study updated 2026-11-27 (shared baseline and x-height matching implemented in [../studies/261126-Mood-fonts.html](../studies/261126-Mood-fonts.html))
 
-Where: [../studies/261126 Mood fonts.html](../studies/261126%20Mood%20fonts.html) (reference implementation); `ui/index.html` (target in the app); `ui/fonts/` and `ui/fonts.css` (all seven chosen mood fonts bundled offline)
+Where: [../studies/261126-Mood-fonts.html](../studies/261126-Mood-fonts.html) (reference implementation); `ui/index.html` (target in the app); `ui/fonts/` and `ui/fonts.css` (all seven chosen mood fonts bundled offline)
 
 ## His words
 
@@ -17,7 +17,7 @@ Where: [../studies/261126 Mood fonts.html](../studies/261126%20Mood%20fonts.html
 
 ## Working reference and CSS baseline technique
 
-The complete working reference is in [../studies/261126 Mood fonts.html](../studies/261126%20Mood%20fonts.html) (CSS lines 36–42, 74–96, 123–142; x-height table and `matchSize()` at lines 346–381).
+The complete working reference is in [../studies/261126-Mood-fonts.html](../studies/261126-Mood-fonts.html) (CSS lines 36–42, 74–96, 123–142; x-height table and `matchSize()` at lines 346–381).
 
 Why baselines jumped before: a standard flex row with `align-items: baseline` aligns the text runs with each other, but the row's shared baseline still shifts up and down whenever a font's ascent/descent metrics change (by up to 11–17 px between moods), and buttons (`align-self: center`) sit independent of that baseline.
 

@@ -1829,7 +1829,7 @@ function syncAsk() {
   $('ask').querySelectorAll('[data-opt]').forEach(function (b) { b.classList.toggle('on', ANSWERS[b.dataset.opt] === b.dataset.val); });
   $('ask').querySelectorAll('[data-text]').forEach(function (t) { t.value = ANSWERS[t.dataset.text + '.text'] === undefined ? '' : ANSWERS[t.dataset.text + '.text']; });
 }
-const STUDY_ADDRESS = 'docs/studies/261126 Starfield.html';
+const STUDY_ADDRESS = 'docs/studies/261126-Starfield.html';
 function variantLabel(v) { return v + ' ' + WORLDS[v].name + ' (' + WORLDS[v].line + ')'; }
 function answerText() {
   const now = new Date();
