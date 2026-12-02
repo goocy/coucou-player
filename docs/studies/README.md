@@ -23,3 +23,4 @@ Note that `261126-Mood-fonts.html` loads its full comparison shortlist of 29 Goo
 - `261126-Top-bar.html` — Layout presets, sliding settings ("push the player down"), fullscreen behavior, and animated Vortex corner icon (`D01`, `D15`, `D16`, `M02`, `M09`, `Q07`).
 - `261127-Vortex-material.html` — Real-time shader study of the Vortex material.
 - `261127-Vortex-surface.html` — Parametric spline player bar fitted from Blender curves (`D12`), using `261127 Vortex surface assets/`.
+- `261201-Shell-and-materials.html` — Combined Materials study look (frosted translucent album-tinted shell, green `#1d5a4a` circuit board, Vortex Shader A buttons) + Vortex Surface lighting on the procedural glTF shell (`D12`, `D13`).

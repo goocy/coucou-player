@@ -1,0 +1,2099 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shell &amp; Materials study — Vortex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;700&family=Ubuntu:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ctl-bg: #1c1528;
+  --ctl-line: #36284d;
+  --ctl-text: #ebe3f7;
+  --ctl-dim: #a998c4;
+  --ctl-on: #ff945a;
+  --display: "Grenze Gotisch", Georgia, serif;
+  --chrome: #4a243b;
+  --album: #b8922e;
+  --album-deep: #8d6e1f;
+  --ink-dark: #221712;
+  --ink-dark-dim: rgba(34, 23, 18, .66);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--ctl-bg);
+  color: var(--ctl-text);
+  font: 300 13.5px/1.35 Ubuntu, "Segoe UI", Arial, sans-serif;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; }
+
+/* ---------- Study controls header ---------- */
+#ctl {
+  padding: 8px 14px 9px;
+  background: var(--ctl-bg);
+  border-bottom: 1px solid var(--ctl-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 14px;
+  z-index: 40;
+}
+#ctl h1 {
+  font: 500 23px/1 var(--display);
+  margin: 0 4px 0 0;
+  color: #fbeefc;
+}
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ctl-dim);
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--ctl-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.seg button {
+  padding: 3px 9px;
+  color: var(--ctl-dim);
+  border-right: 1px solid var(--ctl-line);
+  font-size: 12.5px;
+  transition: background .15s, color .15s;
+}
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--ctl-text); background: rgba(255,255,255,.04); }
+.seg button.on { background: #312347; color: var(--ctl-on); }
+.grp input[type=range] { width: 84px; accent-color: var(--ctl-on); cursor: pointer; }
+.grp input[type=color] {
+  width: 28px; height: 22px; padding: 0;
+  border: 1px solid var(--ctl-line); border-radius: 4px;
+  background: none; cursor: pointer;
+}
+.grp .val {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ctl-text);
+}
+#hud {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ctl-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ctl-dim);
+}
+
+/* ---------- Main stage (WebGL canvas + scaled window overlay) ---------- */
+#stage {
+  position: relative;
+  overflow: hidden;
+  background: #120d1d;
+  min-height: 0;
+}
+#gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#win .hit { pointer-events: auto; }
+#frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  pointer-events: none;
+}
+
+/* Top bar — Materials study style + clickable Vortex lights */
+#wtop {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 50px;
+  background: var(--chrome);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  color: #f3eaf9;
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .35);
+  transition: background .35s;
+}
+#brand {
+  font: 700 24px/1 var(--display);
+  margin-right: 12px;
+  letter-spacing: .02em;
+  color: #fff;
+}
+.lens {
+  padding: 5px 12px;
+  border-radius: 8px;
+  color: rgba(243, 234, 249, .72);
+  transition: background .2s, color .2s;
+}
+.lens:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.lens.sel {
+  background: var(--album);
+  color: var(--ink-dark);
+  font-weight: 500;
+}
+#search {
+  margin-left: auto;
+  width: 240px;
+  height: 32px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .28);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  transition: box-shadow .2s;
+}
+#search.sel { box-shadow: 0 0 0 2px var(--album); }
+#search input {
+  all: unset;
+  width: 100%;
+  color: #f8f2fc;
+  font-size: 13.5px;
+}
+#search input::placeholder { color: rgba(243, 234, 249, .5); }
+#mode {
+  display: flex;
+  height: 32px;
+  border-radius: 9px;
+  padding: 2px;
+  background: rgba(0, 0, 0, .28);
+  margin-left: 8px;
+}
+#mode button {
+  padding: 0 12px;
+  border-radius: 7px;
+  color: rgba(243, 234, 249, .72);
+  font-size: 13px;
+}
+#mode button.sel {
+  background: var(--album);
+  color: var(--ink-dark);
+  font-weight: 500;
+}
+#wsize {
+  margin-left: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(0, 0, 0, .35);
+  padding: 3px 9px;
+  border-radius: 6px;
+  color: rgba(243, 234, 249, .78);
+}
+
+/* Cover shelf over the green circuit board */
+#covers { position: absolute; inset: 0; pointer-events: none; }
+.cover {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .55);
+  outline: 3px solid transparent;
+  transition: transform .22s ease, outline-color .25s, box-shadow .22s;
+}
+.cover:hover {
+  transform: translateY(-4px);
+  outline-color: rgba(255, 255, 255, .75);
+}
+.cover.sel {
+  transform: translateY(-6px);
+  outline: 4px solid var(--album);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, .65);
+}
+.cover canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.cover-cap {
+  position: absolute;
+  color: #f4eefc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.cover-cap span {
+  display: block;
+  font-size: 11px;
+  color: rgba(244, 238, 252, .72);
+}
+
+/* Album info panel — sits cleanly ABOVE the player hump so it never pokes behind the buttons */
+#albumPanel {
+  position: absolute;
+  border-radius: 14px;
+  background: var(--album);
+  color: var(--ink-dark);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .48);
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px 22px;
+  overflow: hidden;
+  transition: background .35s;
+}
+#rainbow {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, #d7df3b, #4fb84b, #2f96d8, #6c52dc, #be309f, #e85545);
+}
+#prism {
+  position: absolute;
+  width: 58px;
+  height: 22px;
+  margin-left: -29px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .4));
+}
+#albArtBox {
+  width: 152px;
+  height: 152px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  background: var(--album-deep);
+}
+#albArtBox canvas { display: block; width: 100%; height: 100%; }
+#albBody { display: flex; flex-direction: column; min-width: 0; }
+#albHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+#albTitle { font: 700 30px/1.05 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#albArtist { font: 500 22px/1.05 var(--display); color: var(--ink-dark-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#albYear { margin-left: auto; font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
+#tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 24px;
+}
+.trow {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13.5px;
+  transition: background .15s;
+}
+.trow:hover { background: rgba(0, 0, 0, .09); }
+.trow.sel { background: rgba(0, 0, 0, .17); font-weight: 500; }
+.trow .tn { color: var(--ink-dark-dim); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.trow.playing .tn { color: var(--ink-dark); font-weight: 700; }
+.trow .tt { overflow: hidden; text-overflow: ellipsis; }
+.trow .td { color: var(--ink-dark-dim); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+/* Player bar DOM text & transparent click targets aligned to the WebGL shell */
+#nowText {
+  position: absolute;
+  color: #f8f3ee;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+#nowTitle { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+#nowSub { font-size: 13px; color: rgba(248, 243, 238, .76); overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+#timeText {
+  position: absolute;
+  color: #f8f3ee;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .82);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  pointer-events: none;
+}
+#timeText .dim { color: rgba(248, 243, 238, .64); }
+#slotHit {
+  position: absolute;
+  cursor: pointer;
+}
+.btnHit {
+  position: absolute;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+#err {
+  position: fixed;
+  left: 16px; right: 16px; bottom: 16px;
+  padding: 12px 16px;
+  background: #9b1028;
+  color: #fff;
+  font: 13px/1.4 Consolas, monospace;
+  white-space: pre-wrap;
+  border-radius: 8px;
+  display: none;
+  z-index: 99;
+}
+</style>
+</head>
+<body>
+<div id="ctl">
+  <h1>Shell &amp; Materials</h1>
+  <div class="grp">Shell <div class="seg" id="cShell"></div></div>
+  <div class="grp">Lighting <div class="seg" id="cLight"></div></div>
+  <div class="grp">View <div class="seg" id="cView"></div></div>
+  <div class="grp">Width <div class="seg" id="cWidth"></div></div>
+  <div class="grp">SS <div class="seg" id="cSS"></div></div>
+  <div class="grp">See-through <input type="range" id="sClear" min="0" max="100" step="1"><span class="val" id="vClear"></span></div>
+  <div class="grp">Frosted <input type="range" id="sFrost" min="0" max="100" step="1"><span class="val" id="vFrost"></span></div>
+  <div class="grp">Board tint <input type="range" id="sBoardTint" min="0" max="100" step="1"><span class="val" id="vBoardTint"></span></div>
+  <div class="grp">Board <input type="color" id="cBoardCol"></div>
+  <div class="grp">Depth <input type="range" id="sDepth" min="0.4" max="2.2" step="0.05"><span class="val" id="vDepth"></span></div>
+  <span id="hud"></span>
+  <p id="note">Materials Study look (60 % see-through frosted album-tinted case, green #1d5a4a circuit board, Vortex Shader A buttons) + Vortex Surface lighting (mouse at 400 px + active UI element lights, 0.7 unlit, 2× oversampling) on your procedural glTF shell. Click albums, tracks, lenses, buttons, or the progress slot.</p>
+</div>
+
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="win">
+    <div id="wtop">
+      <span id="brand">Vortex</span>
+      <button class="lens hit" data-lens="0">People</button>
+      <button class="lens hit sel" data-lens="1">Art</button>
+      <button class="lens hit" data-lens="2">Time</button>
+      <button class="lens hit" data-lens="3">Groups</button>
+      <button class="lens hit" data-lens="4">Lists</button>
+      <label id="search" class="hit"><input id="q" placeholder="Search the library" autocomplete="off"></label>
+      <div id="mode" class="hit">
+        <button class="sel" data-mode="0">Collection</button>
+        <button data-mode="1">Explore</button>
+      </div>
+      <span id="wsize"></span>
+    </div>
+
+    <div id="covers"></div>
+
+    <svg id="prism" viewBox="0 0 58 24" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="prG" x1="0" x2="1">
+          <stop offset="0" stop-color="#e3dc3c"/>
+          <stop offset=".32" stop-color="#45b54b"/>
+          <stop offset=".64" stop-color="#2f7fd8"/>
+          <stop offset="1" stop-color="#c62c96"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 24C16 22 25 16 29 0c4 16 13 22 29 24z" fill="url(#prG)"/>
+      <path d="M29 0l-7.5 24h15z" fill="#171128" opacity=".48"/>
+    </svg>
+
+    <div id="albumPanel" class="hit">
+      <div id="rainbow"></div>
+      <div id="albArtBox"><canvas id="albArt" width="256" height="256"></canvas></div>
+      <div id="albBody">
+        <div id="albHead">
+          <span id="albTitle"></span>
+          <span id="albArtist"></span>
+          <span id="albYear"></span>
+        </div>
+        <div id="tracks"></div>
+      </div>
+    </div>
+
+    <div id="nowText">
+      <div id="nowTitle"></div>
+      <div id="nowSub"></div>
+    </div>
+    <div id="timeText"><span id="tNow">0:42</span> <span class="dim">/ <span id="tLen">4:18</span></span></div>
+    <div id="slotHit" class="hit" title="Click or drag to seek"></div>
+    <button id="btnPrev" class="btnHit hit" title="Previous track" aria-label="Previous"></button>
+    <button id="btnPlay" class="btnHit hit" title="Play / Pause" aria-label="Play"></button>
+    <button id="btnNext" class="btnHit hit" title="Next track" aria-label="Next"></button>
+    <div id="frame"></div>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script>
+'use strict';
+
+function assert(cond, msg) { if (!cond) { throw new Error('Assertion failed: ' + msg); } }
+function showError(text) { const e = document.getElementById('err'); e.textContent = text; e.style.display = 'block'; }
+window.addEventListener('error', function (ev) { showError(ev.message + (ev.error && ev.error.stack ? '\n' + ev.error.stack : '')); });
+const $ = function (id) { const el = document.getElementById(id); assert(el !== null, 'missing #' + id); return el; };
+
+/* ---------- Coucou's Vortex Shader A (8-layer matcap fitted from Vortex shader A.psd) ---------- */
+const VORTEX_MATCAP = {
+  layers: [
+    { label: 'violet base', colour: [0.52941, 0.14742, 0.46203], caps: [] },
+    { label: 'magenta crescent', colour: [0.93332, 0.09021, 0.4902], caps: [[-0.98874, 0.02783, -0.14705, 0.22918, 0.46512], [-0.26662, 0.12332, -0.95588, -0.4332, 0.76354]] },
+    { label: 'red-orange pool', colour: [0.73725, 0.19094, 0.1012], caps: [[0.99837, -0.01677, 0.05453, 0.05495, 0.57916], [0.2152, 0.2665, 0.9395, 0.9561, -0.11513], [-0.08123, -0.59598, -0.79888, -1.11622, 1.3688]] },
+    { label: 'wine bands', colour: [0.23139, 0.04538, 0.1198], caps: [[-0.05989, -0.41635, -0.90723, -0.93212, 0.19008], [0.03106, -0.15882, -0.98682, -0.45964, -1.44185], [0.05918, 0.5454, -0.83608, -0.92083, 0.24365]] },
+    { label: 'orange highlight', colour: [1.0, 0.58134, 0.35299], caps: [[0.43896, -0.66768, 0.60126, 0.96109, 0.16971]] },
+    { label: 'pink highlight', colour: [0.92157, 0.44315, 0.81961], caps: [[-0.41511, -0.57999, 0.70092, 0.96252, 0.22578], [-0.40111, -0.01338, -0.91593, -0.54155, 0.32207]] },
+    { label: 'orange rim', colour: [0.96078, 0.51197, 0.11304], caps: [[0.27071, 0.00082, -0.96266, -0.0691, 0.97998]] },
+    { label: 'pink rim', colour: [0.92157, 0.44315, 0.81961], caps: [[-0.27033, 0.00023, -0.96277, -0.06821, 0.98352]] }
+  ],
+  halfVector: [0.43896, -0.66768, 0.60126],
+  meanLab: [0.44478, 0.12355, 0.00938]
+};
+
+const LAYERS = VORTEX_MATCAP.layers;
+const MAXCAPS = 24;
+const capBuf = new Float32Array(MAXCAPS * 4);
+const layerBuf = new Float32Array(8 * 4);
+(function packCaps() {
+  let c = 0;
+  LAYERS.forEach(function (l, i) {
+    layerBuf.set([c, l.caps.length, 0, 0], i * 4);
+    l.caps.forEach(function (cap) {
+      const w = cap[4];
+      capBuf.set([cap[0] / w, cap[1] / w, cap[2] / w, 0.5 - cap[3] / w], c * 4);
+      c++;
+    });
+  });
+})();
+const H0 = VORTEX_MATCAP.halfVector;
+const OWN = VORTEX_MATCAP.meanLab;
+
+/* ---------- Vortex Surface lighting constants (decided 2026-11-27) ---------- */
+const LIGHT_HEIGHT = 400;
+const UNLIT = 0.70;
+const MAXL = 8;
+
+/* ---------- Controls & State (defaults from Materials Study D12/D13) ---------- */
+const OPTS = {
+  shell: [
+    { key: 'refined', name: 'Refined (incurved ovals)' },
+    { key: 'gltf', name: 'C4D glTF (tilted ovals)' }
+  ],
+  light: [
+    { key: 'both', name: 'Mouse + Active' },
+    { key: 'mouse', name: 'Mouse' },
+    { key: 'active', name: 'Active' },
+    { key: 'fixed', name: 'Fixed' }
+  ],
+  view: [
+    { key: 'lit', name: 'Lit' },
+    { key: 'height', name: 'Height' },
+    { key: 'normals', name: 'Normals' }
+  ],
+  width: [
+    { key: 'full', name: 'Full' },
+    { key: '1920', name: '1920' },
+    { key: '1280', name: '1280' },
+    { key: '900', name: '900' },
+    { key: 'sweep', name: 'Sweep' }
+  ],
+  ss: [
+    { key: 1, name: '1×' },
+    { key: 2, name: '2×' }
+  ]
+};
+
+const st = {
+  shell: 'refined',
+  light: 'both',
+  view: 'lit',
+  width: 'full',
+  ss: 2,
+  clear: 60,        // D13: see-through 60%
+  frost: 60,        // D13: frosted 60%
+  boardTint: 25,    // D13: "A little" album colour in the green board
+  boardHex: '#1d5a4a', // D13: nostalgic green board
+  depth: 1.0
+};
+
+const SAVE_KEY = 'vortex-shell-materials-v1';
+(function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    for (const k in st) { if (k in saved) st[k] = saved[k]; }
+  } catch (e) {}
+})();
+function saveSettings() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+/* ---------- OKLab colour math (from Vortex Surface study) ---------- */
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function toSrgb(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+function labOf(rgb) {
+  const r = toLinear(rgb[0]), g = toLinear(rgb[1]), b = toLinear(rgb[2]);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+  ];
+}
+function rgbOfLab(c) {
+  const l = Math.pow(c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2], 3);
+  const m = Math.pow(c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2], 3);
+  const s = Math.pow(c[0] - 0.0894841775 * c[1] - 1.2914855480 * c[2], 3);
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+  ];
+  return lin.map(function (v) { return toSrgb(clamp(v, 0, 1)); });
+}
+function hslRgb(h, s, l) {
+  const hh = ((h % 360) + 360) % 360;
+  const a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(function (n) {
+    const k = (n + hh / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  });
+}
+function hexToRgb(h) {
+  return [
+    parseInt(h.slice(1, 3), 16) / 255,
+    parseInt(h.slice(3, 5), 16) / 255,
+    parseInt(h.slice(5, 7), 16) / 255
+  ];
+}
+function cssRgb(c) {
+  return 'rgb(' + Math.round(c[0] * 255) + ', ' + Math.round(c[1] * 255) + ', ' + Math.round(c[2] * 255) + ')';
+}
+function approach(cur, target, dt, rate) { return cur + (target - cur) * (1 - Math.exp(-dt * rate)); }
+
+/* ---------- Invented album library (spread around colour wheel, Materials study vibe) ---------- */
+const ALBUM_DEFS = [
+  ['Amber Line', 'Sofia Nakamura', 1989, 38, 340],
+  ['Velvet Static', 'Mara Okafor', 1998, 345, 165],
+  ['Heliotrope', 'Juno Achterberg', 2015, 290, 52],
+  ['Blue Hours', 'Yusuf Lindqvist', 2003, 232, 38],
+  ['Soft Machines', 'Delphine Aro', 2019, 195, 315],
+  ['Saltwater Choir', 'North Pier', 1994, 155, 28],
+  ['Glass Orchard', 'Teo Marlowe', 1972, 95, 325],
+  ['Copper Garden', 'Iko Benn', 1979, 18, 200]
+];
+const WORDS_A = ['Morning', 'Silver', 'Hollow', 'Distant', 'Golden', 'Paper', 'Quiet', 'Electric', 'Falling', 'Little', 'Second', 'Burning'];
+const WORDS_B = ['Rooms', 'Signals', 'Harbour', 'Letters', 'Weather', 'Lights', 'Rivers', 'Engines', 'Gardens', 'Echoes', 'Stairs', 'Mirrors'];
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function drawCoverArt(canvas, albumIdx, hueMain, hueAcc) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const r = rng(albumIdx * 4099 + 31);
+  const g0 = ctx.createLinearGradient(0, 0, w, h);
+  g0.addColorStop(0, 'hsl(' + hueMain + ' 52% 28%)');
+  g0.addColorStop(1, 'hsl(' + ((hueMain + 325) % 360) + ' 56% 12%)');
+  ctx.fillStyle = g0;
+  ctx.fillRect(0, 0, w, h);
+
+  // Sculptural abstract shapes so covers look rich and varied
+  for (let i = 0; i < 4; i++) {
+    const cx = w * (0.18 + r() * 0.64);
+    const cy = h * (0.18 + r() * 0.64);
+    const rad = w * (0.22 + r() * 0.34);
+    const gr = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+    const hh = i % 2 === 0 ? hueAcc : (hueMain + 28 * i) % 360;
+    gr.addColorStop(0, 'hsla(' + hh + ' 82% 62% / 0.85)');
+    gr.addColorStop(0.6, 'hsla(' + hh + ' 68% 44% / 0.35)');
+    gr.addColorStop(1, 'hsla(' + hh + ' 60% 20% / 0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Fine geometric ring motif
+  ctx.strokeStyle = 'hsla(' + hueAcc + ' 85% 78% / 0.55)';
+  ctx.lineWidth = Math.max(2, w * 0.015);
+  ctx.beginPath();
+  ctx.arc(w * (0.35 + r() * 0.3), h * (0.35 + r() * 0.3), w * (0.18 + r() * 0.16), 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+const LIB = ALBUM_DEFS.map(function (a, i) {
+  const r = rng(i * 7919 + 17);
+  const tracks = [];
+  for (let k = 0; k < 6; k++) {
+    tracks.push({
+      title: WORDS_A[Math.floor(r() * WORDS_A.length)] + ' ' + WORDS_B[Math.floor(r() * WORDS_B.length)],
+      len: 165 + Math.floor(r() * 145)
+    });
+  }
+  const albumCol = hslRgb(a[3], 0.58, 0.52);
+  const chromeCol = hslRgb((a[3] + 335) % 360, 0.42, 0.22);
+  return {
+    title: a[0], artist: a[1], year: a[2],
+    hue: a[3], accentHue: a[4],
+    col: albumCol, chrome: chromeCol,
+    tracks: tracks
+  };
+});
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+/* ---------- Player & Active-Element Light State ---------- */
+const play = { album: 0, shown: 0, track: 0, pos: 42, playing: true };
+
+// Active-element light groups (from Vortex Surface study)
+function makeLightGroup(lz, radius, power) {
+  return { sel: null, shown: null, rect: null, k: 0, lz: lz, radius: radius, power: power };
+}
+const lightGroups = {
+  lens: makeLightGroup(70, 240, 0.85),
+  mode: makeLightGroup(55, 180, 0.55),
+  cover: makeLightGroup(110, 320, 0.95),
+  track: makeLightGroup(60, 220, 0.70),
+  search: makeLightGroup(45, 200, 0.80)
+};
+
+// Animated colour/UI values
+const anim = {
+  toneA: 0, toneB: 0,        // OKLab (a, b) for Vortex Shader A buttons & case highlights
+  albumCol: LIB[0].col.slice(),
+  chromeCol: LIB[0].chrome.slice(),
+  boardCol: hexToRgb(st.boardHex),
+  prismX: 0,
+  pauseT: 1,
+  press: [0, 0, 0],          // prev, play, next press animation
+  hoverBtn: -1,
+  hoverK: [0, 0, 0],
+  winW: 1600,
+  sweepT: 0,
+  shellMorph: 0              // 0 = refined incurved ovals, 1 = C4D glTF tilted ovals
+};
+
+function targetToneAB() {
+  const alb = LIB[play.shown];
+  const lab = labOf(hslRgb(alb.hue, 0.68, 0.52));
+  const c = Math.max(Math.hypot(lab[1], lab[2]), 1e-5);
+  const r = Math.hypot(OWN[1], OWN[2]) * 1.12;
+  return [lab[1] / c * r, lab[2] / c * r];
+}
+function mapVortexColour(rgb, dL) {
+  const lab = labOf(rgb);
+  return rgbOfLab([
+    clamp(lab[0] + dL, 0.04, 0.98),
+    anim.toneA + (lab[1] - OWN[1]) * 0.95,
+    anim.toneB + (lab[2] - OWN[2]) * 0.95
+  ]);
+}
+const colBuf = new Float32Array(32);
+function packVortexColours() {
+  LAYERS.forEach(function (l, k) {
+    const c = mapVortexColour(l.colour, 0.08);
+    colBuf.set([c[0], c[1], c[2], 0], k * 4);
+  });
+}
+function targetBoardCol() {
+  const base = hexToRgb(st.boardHex);
+  const alb = LIB[play.shown].col;
+  const t = st.boardTint / 100;
+  // Blend gently toward darkened album colour so the circuit board stays deep and legible
+  return [
+    base[0] * (1 - t) + (alb[0] * 0.55) * t,
+    base[1] * (1 - t) + (alb[1] * 0.55) * t,
+    base[2] * (1 - t) + (alb[2] * 0.55) * t
+  ];
+}
+
+/* ---------- Build DOM: Covers & Controls ---------- */
+const coverItems = [];
+LIB.forEach(function (a, i) {
+  const wrap = document.createElement('div');
+  wrap.className = 'cover hit';
+  wrap.title = a.title + ' — ' + a.artist + ' (' + a.year + ')';
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  drawCoverArt(cv, i, a.hue, a.accentHue);
+  wrap.appendChild(cv);
+  wrap.addEventListener('click', function () {
+    selectAlbum(i);
+    lightGroups.cover.sel = wrap;
+    dirty = true;
+  });
+  wrap.addEventListener('dblclick', function () {
+    startTrack(i, 0);
+  });
+  $('covers').appendChild(wrap);
+
+  const cap = document.createElement('div');
+  cap.className = 'cover-cap';
+  cap.textContent = a.title;
+  const sp = document.createElement('span');
+  sp.textContent = a.artist + ' · ' + a.year;
+  cap.appendChild(sp);
+  $('covers').appendChild(cap);
+
+  coverItems.push({ el: wrap, cap: cap });
+});
+
+function selectAlbum(idx) {
+  play.shown = idx;
+  const a = LIB[idx];
+  drawCoverArt($('albArt'), idx, a.hue, a.accentHue);
+  $('albTitle').textContent = a.title;
+  $('albArtist').textContent = a.artist;
+  $('albYear').textContent = String(a.year);
+  coverItems.forEach(function (c, i) { c.el.classList.toggle('sel', i === idx); });
+
+  const box = $('tracks');
+  box.textContent = '';
+  lightGroups.track.sel = null;
+  a.tracks.forEach(function (tr, k) {
+    const row = document.createElement('div');
+    row.className = 'trow';
+    const tn = document.createElement('span'); tn.className = 'tn'; tn.textContent = String(k + 1);
+    const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = tr.title;
+    const td = document.createElement('span'); td.className = 'td'; td.textContent = fmtTime(tr.len);
+    row.appendChild(tn); row.appendChild(tt); row.appendChild(td);
+    row.addEventListener('click', function () {
+      lightGroups.track.sel = row;
+      dirty = true;
+    });
+    row.addEventListener('dblclick', function () {
+      startTrack(idx, k);
+    });
+    box.appendChild(row);
+  });
+  markPlayingTrack();
+  dirty = true;
+}
+
+function markPlayingTrack() {
+  const rows = $('tracks').children;
+  for (let k = 0; k < rows.length; k++) {
+    const on = play.shown === play.album && k === play.track;
+    rows[k].classList.toggle('playing', on);
+    rows[k].querySelector('.tn').textContent = on ? (play.playing ? '▶' : '❙❙') : String(k + 1);
+  }
+}
+
+function updateNowPlaying() {
+  const a = LIB[play.album];
+  const tr = a.tracks[play.track];
+  $('nowTitle').textContent = tr.title;
+  $('nowSub').textContent = a.artist + ' – ' + a.title;
+  $('tLen').textContent = fmtTime(tr.len);
+  $('btnPlay').title = play.playing ? 'Pause' : 'Play';
+}
+
+function startTrack(albIdx, trackIdx) {
+  play.album = albIdx;
+  play.track = trackIdx;
+  play.pos = 0;
+  play.playing = true;
+  if (play.shown !== albIdx) { selectAlbum(albIdx); }
+  updateNowPlaying();
+  markPlayingTrack();
+  dirty = true;
+}
+
+// Top bar interactive elements (drive active-element lights)
+document.querySelectorAll('.lens').forEach(function (b) {
+  b.addEventListener('click', function () { lightGroups.lens.sel = b; dirty = true; });
+});
+Array.from($('mode').children).forEach(function (b) {
+  b.addEventListener('click', function () { lightGroups.mode.sel = b; dirty = true; });
+});
+$('q').addEventListener('focus', function () { lightGroups.search.sel = $('search'); dirty = true; });
+$('q').addEventListener('blur', function () { lightGroups.search.sel = null; dirty = true; });
+
+// Player transport buttons
+function bindTransportBtn(id, idx, action) {
+  const el = $(id);
+  el.addEventListener('pointerenter', function () { anim.hoverBtn = idx; dirty = true; });
+  el.addEventListener('pointerleave', function () { if (anim.hoverBtn === idx) anim.hoverBtn = -1; anim.press[idx] = 0; dirty = true; });
+  el.addEventListener('pointerdown', function () { anim.press[idx] = 1; dirty = true; });
+  el.addEventListener('pointerup', function () { anim.press[idx] = 0; dirty = true; });
+  el.addEventListener('click', function () { action(); dirty = true; });
+}
+bindTransportBtn('btnPrev', 0, function () {
+  const n = LIB[play.album].tracks.length;
+  startTrack(play.album, (play.track + n - 1) % n);
+});
+bindTransportBtn('btnPlay', 1, function () {
+  play.playing = !play.playing;
+  updateNowPlaying();
+  markPlayingTrack();
+});
+bindTransportBtn('btnNext', 2, function () {
+  const n = LIB[play.album].tracks.length;
+  startTrack(play.album, (play.track + 1) % n);
+});
+
+// Interactive scrubbing on the progress groove
+let scrubbing = false;
+function scrubAt(clientX) {
+  const r = $('slotHit').getBoundingClientRect();
+  if (r.width <= 1) return;
+  const f = clamp((clientX - r.left) / r.width, 0, 1);
+  play.pos = f * LIB[play.album].tracks[play.track].len;
+  dirty = true;
+}
+$('slotHit').addEventListener('pointerdown', function (ev) {
+  scrubbing = true;
+  $('slotHit').setPointerCapture(ev.pointerId);
+  scrubAt(ev.clientX);
+});
+$('slotHit').addEventListener('pointermove', function (ev) {
+  if (scrubbing) scrubAt(ev.clientX);
+});
+$('slotHit').addEventListener('pointerup', function () { scrubbing = false; });
+
+// Build study controls
+function buildSeg(id, list, field) {
+  const box = $(id);
+  list.forEach(function (o) {
+    const b = document.createElement('button');
+    b.textContent = o.name;
+    b.dataset.key = String(o.key);
+    b.addEventListener('click', function () {
+      st[field] = o.key;
+      saveSettings();
+      syncControls();
+      if (field === 'ss') resize(true);
+      dirty = true;
+    });
+    box.appendChild(b);
+  });
+}
+buildSeg('cShell', OPTS.shell, 'shell');
+buildSeg('cLight', OPTS.light, 'light');
+buildSeg('cView', OPTS.view, 'view');
+buildSeg('cWidth', OPTS.width, 'width');
+buildSeg('cSS', OPTS.ss, 'ss');
+
+const SLIDERS = [
+  ['sClear', 'vClear', 'clear', function (v) { return Math.round(v) + ' %'; }],
+  ['sFrost', 'vFrost', 'frost', function (v) { return Math.round(v) + ' %'; }],
+  ['sBoardTint', 'vBoardTint', 'boardTint', function (v) { return Math.round(v) + ' %'; }],
+  ['sDepth', 'vDepth', 'depth', function (v) { return v.toFixed(2); }]
+];
+SLIDERS.forEach(function (s) {
+  const el = $(s[0]);
+  el.addEventListener('input', function () {
+    st[s[2]] = parseFloat(el.value);
+    saveSettings();
+    syncControls();
+    dirty = true;
+  });
+});
+$('cBoardCol').addEventListener('input', function (ev) {
+  st.boardHex = ev.target.value;
+  saveSettings();
+  dirty = true;
+});
+
+function syncControls() {
+  [['cShell', 'shell'], ['cLight', 'light'], ['cView', 'view'], ['cWidth', 'width'], ['cSS', 'ss']].forEach(function (p) {
+    Array.from($(p[0]).children).forEach(function (b) {
+      b.classList.toggle('on', b.dataset.key === String(st[p[1]]));
+    });
+  });
+  SLIDERS.forEach(function (s) {
+    $(s[0]).value = st[s[2]];
+    $(s[1]).textContent = s[3](st[s[2]]);
+  });
+  $('cBoardCol').value = st.boardHex;
+}
+
+/* ---------- Layout geometry (in virtual window coordinates) ---------- */
+// Exact C4D glTF shell metrics:
+//   Plain bar height: 37.12 units
+//   Hump peak height: 43.60 units (+6.48 units)
+//   Play button: center (0, 25.0), radius 14.0
+//   Slot: y in [3.0, 7.0], inset 22 units from ends
+const SHELL_H_BASE = 37.12;
+const SHELL_H_PEAK = 43.80;
+const SHELL_U = 2.75; // 1 C4D unit = 2.75 CSS px (Play diameter = 77 px, bar base height = 102 px, hump = 120.5 px)
+const BAR_BOTTOM_PAD = 12;
+
+function computeLayout(stageW, stageH) {
+  let W, Hv, scale, ox, oy;
+  if (st.width === 'full') {
+    W = Math.max(760, stageW);
+    Hv = Math.max(560, stageH);
+    scale = 1;
+    ox = 0;
+    oy = 0;
+  } else {
+    W = anim.winW;
+    Hv = 920;
+    const pad = 24;
+    scale = Math.min((stageW - pad) / W, (stageH - pad) / Hv);
+    ox = (stageW - W * scale) * 0.5;
+    oy = (stageH - Hv * scale) * 0.5;
+  }
+
+  // Player shell coordinates (y=0 at bottom of shell, going UP)
+  const shellBottomY = Hv - BAR_BOTTOM_PAD;
+  const shellBaseTopY = shellBottomY - SHELL_H_BASE * SHELL_U;
+  const shellPeakTopY = shellBottomY - SHELL_H_PEAK * SHELL_U;
+  const barMarginX = Math.max(14, Math.min(28, W * 0.018));
+  const halfWUnits = (W * 0.5 - barMarginX) / SHELL_U;
+
+  // Album panel sits cleanly ABOVE the hump peak so it never peeks awkwardly behind the buttons!
+  const panelGap = 18;
+  const panelH = Math.min(204, Math.max(158, Hv * 0.24));
+  const panelBottomY = shellPeakTopY - panelGap;
+  const panelTopY = panelBottomY - panelH;
+  const panelPadX = Math.max(18, Math.min(34, W * 0.025));
+
+  // Cover shelf sits comfortably in the circuit-board zone between top bar and album panel
+  const topBarH = 50;
+  const availH = Math.max(110, panelTopY - topBarH - 44);
+  const gap = Math.max(10, Math.min(18, W * 0.012));
+  const cs = Math.floor(clamp(Math.min((W - 2 * panelPadX - 7 * gap) / 8, availH - 36), 68, 152));
+  const totalCovW = 8 * cs + 7 * gap;
+  const cx0 = (W - totalCovW) * 0.5;
+  const coverY = topBarH + Math.max(18, (panelTopY - topBarH - cs - 34) * 0.44);
+
+  return {
+    W: W, Hv: Hv, scale: scale, ox: ox, oy: oy,
+    shellBottomY: shellBottomY,
+    shellBaseTopY: shellBaseTopY,
+    shellPeakTopY: shellPeakTopY,
+    halfWUnits: halfWUnits,
+    barMarginX: barMarginX,
+    panelTopY: panelTopY,
+    panelH: panelH,
+    panelPadX: panelPadX,
+    cs: cs, gap: gap, cx0: cx0, coverY: coverY
+  };
+}
+
+let lastDomKey = '';
+function placeDom(g) {
+  const key = [g.W.toFixed(1), g.Hv.toFixed(1), g.scale.toFixed(4), g.ox.toFixed(1), g.oy.toFixed(1), st.shell].join('|');
+  const win = $('win');
+  if (key !== lastDomKey) {
+    lastDomKey = key;
+    win.style.width = g.W.toFixed(1) + 'px';
+    win.style.height = g.Hv.toFixed(1) + 'px';
+    win.style.transform = 'translate(' + g.ox.toFixed(1) + 'px, ' + g.oy.toFixed(1) + 'px) scale(' + g.scale.toFixed(4) + ')';
+    $('wsize').textContent = Math.round(g.W) + ' × ' + Math.round(g.Hv) + ' px';
+
+    coverItems.forEach(function (c, i) {
+      const x = g.cx0 + i * (g.cs + g.gap);
+      c.el.style.left = x.toFixed(1) + 'px';
+      c.el.style.top = g.coverY.toFixed(1) + 'px';
+      c.el.style.width = g.cs + 'px';
+      c.el.style.height = g.cs + 'px';
+      c.cap.style.left = x.toFixed(1) + 'px';
+      c.cap.style.top = (g.coverY + g.cs + 7).toFixed(1) + 'px';
+      c.cap.style.width = g.cs + 'px';
+    });
+
+    const ap = $('albumPanel');
+    ap.style.left = g.panelPadX + 'px';
+    ap.style.width = (g.W - 2 * g.panelPadX) + 'px';
+    ap.style.top = g.panelTopY.toFixed(1) + 'px';
+    ap.style.height = g.panelH.toFixed(1) + 'px';
+    const artSize = Math.max(106, g.panelH - 36);
+    ap.style.gridTemplateColumns = artSize + 'px minmax(0, 1fr)';
+    $('albArtBox').style.width = artSize + 'px';
+    $('albArtBox').style.height = artSize + 'px';
+    $('prism').style.top = (g.panelTopY - 20).toFixed(1) + 'px';
+
+    // Map C4D shell units -> DOM coordinates inside #win
+    const cx = g.W * 0.5;
+    function sx(u) { return cx + u * SHELL_U; }
+    function sy(v) { return g.shellBottomY - v * SHELL_U; }
+
+    // Play/Pause button hit area: (0, 25.2), R = 14.0
+    const playEl = $('btnPlay');
+    playEl.style.left = sx(0).toFixed(1) + 'px';
+    playEl.style.top = sy(25.2).toFixed(1) + 'px';
+    playEl.style.width = (28.0 * SHELL_U).toFixed(1) + 'px';
+    playEl.style.height = (28.0 * SHELL_U).toFixed(1) + 'px';
+
+    // Side buttons: refined incurved ovals vs C4D glTF tilted ovals
+    const sidePos = st.shell === 'refined'
+      ? { x: 22.9, y: 22.9, w: 14.5, h: 19.5 }
+      : { x: 22.0, y: 17.5, w: 19.6, h: 14.5 };
+    [['btnPrev', -1], ['btnNext', 1]].forEach(function (pair) {
+      const el = $(pair[0]);
+      el.style.left = sx(pair[1] * sidePos.x).toFixed(1) + 'px';
+      el.style.top = sy(sidePos.y).toFixed(1) + 'px';
+      el.style.width = (sidePos.w * SHELL_U).toFixed(1) + 'px';
+      el.style.height = (sidePos.h * SHELL_U).toFixed(1) + 'px';
+    });
+
+    // Progress slot hit target: x in [-(halfW - 18), +(halfW - 18)], y in [2.6, 7.4]
+    const slotHalf = Math.max(20, g.halfWUnits - 16);
+    const slotEl = $('slotHit');
+    slotEl.style.left = sx(-slotHalf).toFixed(1) + 'px';
+    slotEl.style.width = (2 * slotHalf * SHELL_U).toFixed(1) + 'px';
+    slotEl.style.top = sy(7.8).toFixed(1) + 'px';
+    slotEl.style.height = (5.6 * SHELL_U).toFixed(1) + 'px';
+
+    // Left track info & right elapsed/duration text nestled on the frosted wings
+    const wingInner = 42.0; // clear of central button cluster + cheek contours
+    const wingOuter = Math.max(wingInner + 20, g.halfWUnits - 14);
+    const leftW = Math.max(60, (wingOuter - wingInner) * SHELL_U);
+
+    const nowEl = $('nowText');
+    nowEl.style.left = sx(-wingOuter).toFixed(1) + 'px';
+    nowEl.style.width = leftW.toFixed(1) + 'px';
+    nowEl.style.top = (sy(30.0)).toFixed(1) + 'px';
+
+    const timeEl = $('timeText');
+    timeEl.style.left = sx(wingInner).toFixed(1) + 'px';
+    timeEl.style.width = leftW.toFixed(1) + 'px';
+    timeEl.style.top = (sy(26.2)).toFixed(1) + 'px';
+  }
+  $('prism').style.left = anim.prismX.toFixed(1) + 'px';
+}
+
+/* ---------- WebGL 2 Setup ---------- */
+const stage = $('stage');
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+assert(gl !== null, 'WebGL 2 is required for this study');
+canvas.addEventListener('webglcontextlost', function () {
+  showError('WebGL context lost — reload the page.');
+});
+
+const VS = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/* Pass 1: Procedural Truchet 3-trace circuit board baked once per resize into mipmapped RGBA8 */
+const FS_BOARD_BAKE = `#version 300 es
+precision highp float;
+uniform vec2 u_featSize;
+out vec4 o;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+const float CELL = 44.0;
+const float SP = 0.15;
+const float HW = 0.036;
+const float PADR = 0.072;
+const float HOLER = 0.028;
+
+vec2 edir(int i) {
+  return i == 0 ? vec2(0.0, -1.0) : i == 1 ? vec2(1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(-1.0, 0.0);
+}
+float trackSet(float t) { return min(min(abs(t + SP), abs(t)), abs(t - SP)); }
+float pairDist(vec2 q, int a, int b) {
+  if ((a + 2) % 4 == b) { return trackSet((a == 0 || a == 2) ? q.x : q.y); }
+  vec2 d = abs(q - 0.5 * (edir(a) + edir(b)));
+  float r = max(max(d.x, d.y), (d.x + d.y) * 0.75);
+  return trackSet(r - 0.5);
+}
+void stub(vec2 q, int i, inout float dT, inout float dV) {
+  vec2 e = edir(i); vec2 tg = vec2(-e.y, e.x);
+  float along = dot(q, tg); float depth = 0.5 - dot(q, e);
+  for (int j = -1; j <= 1; j++) {
+    float fj = float(j); float L = 0.12 + 0.09 * abs(fj);
+    dT = min(dT, length(vec2(along - fj * SP, depth - clamp(depth, 0.0, L))));
+    dV = min(dV, length(vec2(along - fj * SP, depth - L)));
+  }
+}
+bool edgeOn(vec2 id, float salt) { return hash21(id + vec2(salt * 17.31, salt * 5.17)) < 0.72; }
+
+vec2 boardDist(vec2 p) {
+  vec2 g = p / CELL; vec2 c = floor(g); vec2 q = g - c - 0.5;
+  bool act[4] = bool[4](
+    edgeOn(c, 1.0),
+    edgeOn(c + vec2(1.0, 0.0), 2.0),
+    edgeOn(c + vec2(0.0, 1.0), 1.0),
+    edgeOn(c, 2.0)
+  );
+  int n = 0; int first = -1; int second = -1; int missing = -1;
+  for (int i = 0; i < 4; i++) {
+    if (act[i]) { n++; if (first < 0) first = i; else if (second < 0) second = i; }
+    else { missing = i; }
+  }
+  float h = hash21(c + 91.7);
+  float dT = 1e3; float dV = 1e3;
+  if (n == 4) {
+    if (h < 0.4) { dT = min(pairDist(q, 0, 1), pairDist(q, 2, 3)); }
+    else if (h < 0.8) { dT = min(pairDist(q, 0, 3), pairDist(q, 1, 2)); }
+    else { dT = pairDist(q, 0, 2); stub(q, 1, dT, dV); stub(q, 3, dT, dV); }
+  } else if (n == 3) {
+    int a = (missing + 1) % 4; int b = (missing + 2) % 4; int cc = (missing + 3) % 4;
+    if (h < 0.34) { dT = pairDist(q, a, b); stub(q, cc, dT, dV); }
+    else if (h < 0.67) { dT = pairDist(q, b, cc); stub(q, a, dT, dV); }
+    else { dT = pairDist(q, a, cc); stub(q, b, dT, dV); }
+  } else if (n == 2) { dT = pairDist(q, first, second); }
+  else if (n == 1) { stub(q, first, dT, dV); }
+  return vec2(dT, dV) * CELL;
+}
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, u_featSize.y - gl_FragCoord.y);
+  vec2 d = boardDist(p);
+  float aa = 0.85;
+  o = vec4(
+    1.0 - smoothstep(HW * CELL - aa, HW * CELL + aa, d.x),
+    1.0 - smoothstep(PADR * CELL - aa, PADR * CELL + aa, d.y),
+    1.0 - smoothstep(HOLER * CELL - aa, HOLER * CELL + aa, d.y),
+    1.0
+  );
+}`;
+
+/* Pass 2: Main unified shader (circuit board + frosted procedural glTF shell + Vortex Shader A buttons + Vortex Surface lights) */
+const FS_MAIN = `#version 300 es
+precision highp float;
+#define MAXL ${MAXL}
+#define MAXCAPS ${MAXCAPS}
+
+uniform vec2 u_res;          // oversampled FBO size (px)
+uniform vec3 u_view;         // (ox, oy, scale) from virtual window -> FBO px
+uniform vec2 u_winSize;      // virtual window (W, Hv)
+uniform float u_barBottomY;  // virtual Y of shell bottom edge
+uniform float u_halfW;       // shell half-width in C4D units
+uniform float u_U;           // virtual px per C4D unit
+uniform float u_depth;       // shell & button depth multiplier
+uniform float u_shellMorph;  // 0.0 = refined smooth incurved ovals, 1.0 = C4D glTF tilted ovals
+uniform float u_opacity;     // case opacity (1.0 - seeThrough)
+uniform float u_frost;       // case frosting 0..1
+uniform float u_progress;    // track progress 0..1
+uniform float u_pause;       // 0 = play triangle, 1 = pause bars
+uniform vec3 u_press;        // button press states (prev, play, next)
+uniform vec3 u_hover;        // button hover states (prev, play, next)
+uniform vec3 u_boardCol;     // green circuit board RGB (with subtle album tint)
+uniform vec3 u_caseCol;      // album tint colour for translucent shell
+uniform sampler2D u_feat;    // mipmapped circuit board texture
+uniform vec2 u_featSize;     // virtual size of board texture
+uniform int u_nl;            // number of active Vortex Surface lights
+uniform vec4 u_lpos[MAXL];   // (x, y, z, radius) in virtual px
+uniform vec4 u_lmisc[MAXL];  // (power, 0, 0, 0)
+uniform vec4 u_cap[MAXCAPS]; // Vortex Shader A matcap caps
+uniform vec4 u_layer[8];     // Vortex Shader A layer slices
+uniform vec4 u_col[8];       // OKLab-shifted Vortex Shader A colours
+uniform vec3 u_h0;           // painted matcap half-vector
+uniform float u_unlit;       // 0.70 resting unlit brightness
+uniform int u_viewMode;      // 0 = Lit, 1 = Height, 2 = Normals
+
+out vec4 o;
+
+/* ---------- Helpers ---------- */
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+/* ---------- Vortex Shader A matcap evaluation (exact 8-layer Photoshop stack) ---------- */
+vec3 matcap(vec3 n) {
+  vec3 col = u_col[0].rgb;
+  for (int i = 1; i < 8; i++) {
+    int c0 = int(u_layer[i].x);
+    int nc = int(u_layer[i].y);
+    float m = 1.0;
+    for (int k = 0; k < 3; k++) {
+      if (k >= nc) break;
+      vec4 c = u_cap[c0 + k];
+      float x = clamp(dot(n, c.xyz) + c.w, 0.0, 1.0);
+      m *= x * x * (3.0 - 2.0 * x);
+    }
+    col = mix(col, u_col[i].rgb, m);
+  }
+  return col;
+}
+vec3 turn(vec3 v, vec3 a, vec3 b) {
+  vec3 ax = cross(a, b);
+  float s = length(ax);
+  float c = dot(a, b);
+  if (s < 1e-5) return v;
+  ax /= s;
+  return v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c);
+}
+
+/* ---------- Multi-light Vortex Surface lighting accumulation ---------- */
+void evalLights(vec2 pVirt, float hVirt, vec3 N, out vec3 hSum, out float lit, out vec3 specAcc, out float diffAcc) {
+  vec3 P = vec3(pVirt, hVirt);
+  // N is in screen space (x right, y DOWN for Vortex matcap convention, z toward viewer)
+  hSum = vec3(0.0);
+  lit = 0.0;
+  specAcc = vec3(0.0);
+  diffAcc = 0.0;
+  for (int l = 0; l < MAXL; l++) {
+    if (l >= u_nl) break;
+    vec4 LP = u_lpos[l];
+    vec3 Lv = LP.xyz - P;
+    float d = length(Lv);
+    vec3 L = Lv / max(d, 1e-4);
+    float att = u_lmisc[l].x / (1.0 + (d * d) / (LP.w * LP.w));
+    float ndl = dot(N, L);
+    float w = att * smoothstep(-0.22, 0.32, ndl);
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    hSum += w * H;
+    lit += w;
+    diffAcc += att * max(ndl, 0.0);
+    float nh = max(dot(N, H), 0.0);
+    specAcc += vec3(att * (pow(nh, 64.0) * 0.62 + pow(nh, 12.0) * 0.11));
+  }
+}
+
+/* ---------- Circuit Board shading (Materials study board + Vortex multi-light rig) ---------- */
+vec3 boardShade(vec2 p, float blur) {
+  float lod = log2(max(1.0, blur * u_view.z));
+  float tx = exp2(lod) / max(u_view.z, 0.25);
+  vec2 uv = clamp(vec2(p.x, u_featSize.y - p.y) / u_featSize, 0.001, 0.999);
+  vec2 du = vec2(tx, -tx) / u_featSize;
+  vec3 f0 = textureLod(u_feat, uv, lod).rgb;
+  vec3 fx = textureLod(u_feat, uv + vec2(du.x, 0.0), lod).rgb;
+  vec3 fy = textureLod(u_feat, uv + vec2(0.0, du.y), lod).rgb;
+  float h0 = f0.x + 0.9 * f0.y - 0.9 * f0.z;
+  float hx = fx.x + 0.9 * fx.y - 0.9 * fx.z;
+  float hy = fy.x + 0.9 * fy.y - 0.9 * fy.z;
+  vec3 n = normalize(vec3(-(hx - h0) * 0.9 / max(tx, 1.0), -(hy - h0) * 0.9 / max(tx, 1.0), 1.0));
+
+  float wv = sin(p.x * 0.55) * sin(p.y * 0.55) * 0.5 + 0.5;
+  float blot = vnoise(p / 260.0) * 0.6 + vnoise(p / 37.0) * 0.4;
+  vec3 base = u_boardCol * (0.85 + 0.20 * blot) * (0.97 + 0.05 * wv);
+  vec3 copper = u_boardCol * 1.65 + vec3(0.055, 0.04, 0.015);
+  vec3 gold = vec3(0.86, 0.72, 0.42);
+  vec3 alb = mix(base, copper, f0.x);
+  alb = mix(alb, gold * 0.75, f0.y);
+  alb = mix(alb, vec3(0.014), f0.z);
+
+  // Light the circuit board with the same Vortex Surface lights!
+  vec3 hSum, specAcc; float lit, diffAcc;
+  evalLights(p, 0.0, n, hSum, lit, specAcc, diffAcc);
+  float lightMul = u_unlit + (1.0 - u_unlit) * clamp(lit * 1.15, 0.0, 1.25);
+  float dif = 0.72 + 0.34 * clamp(diffAcc, 0.0, 1.2);
+  vec3 specCol = mix(vec3(0.75, 0.92, 0.88), gold, f0.y);
+  vec3 c = alb * dif * lightMul + specAcc * specCol * (0.28 + 0.95 * f0.y);
+
+  // Gentle vignette near outer window edges
+  float edge = min(min(p.x, u_winSize.x - p.x), min(p.y - 50.0, u_winSize.y - p.y));
+  c *= 0.80 + 0.20 * smoothstep(0.0, 68.0, edge);
+  return c;
+}
+
+/* ---------- 2D SDF primitives for buttons & glyphs (in C4D units, y UP) ---------- */
+float sdSegment(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+float sdRoundedBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdTriRight(vec2 p, float r) {
+  // Equilateral triangle pointing +x
+  vec2 q = vec2(p.y, p.x);
+  const float k = 1.7320508;
+  q.x = abs(q.x) - r;
+  q.y = q.y + r / k;
+  if (q.x + k * q.y > 0.0) q = vec2(q.x - k * q.y, -k * q.x - q.y) * 0.5;
+  q.x -= clamp(q.x, -2.0 * r, 0.0);
+  return -length(q) * sign(q.y);
+}
+
+/* Exact C-infinity concentric incurved oval (polar ellipse) hugging Play/Pause (0, 25.2) */
+float sdIncurvedOval(vec2 qRight) {
+  // qRight is in C4D units relative to Play center (0, 25.2), mirrored for right side
+  const float R_ARC = 23.0;
+  const float TH0 = -0.12;     // ~ -6.9 deg, nestled warmly beside Play's cheek
+  const vec2 AB = vec2(10.6, 5.65); // half-length along arc, half-thickness radially
+  float r = length(qRight);
+  float ang = (r < 1e-4) ? 0.0 : atan(qRight.y, qRight.x);
+  vec2 uv = vec2((ang - TH0) * R_ARC, r - R_ARC);
+  float k0 = length(uv / AB);
+  float k1 = length(uv / (AB * AB));
+  return k0 * (k0 - 1.0) / max(k1, 1e-4);
+}
+
+/* Exact C4D glTF tilted oval (Lathe.1 at (22.0, 17.5), tilted +31 deg) */
+float sdGltfOval(vec2 qRightAbs) {
+  vec2 p = qRightAbs - vec2(22.0, 17.5);
+  const float c = 0.85717, s = 0.51504; // cos/sin 31 deg
+  vec2 uv = vec2(p.x * c + p.y * s, -p.x * s + p.y * c);
+  vec2 ab = vec2(9.6, 5.15);
+  float k0 = length(uv / ab);
+  float k1 = length(uv / (ab * ab));
+  return k0 * (k0 - 1.0) / max(k1, 1e-4);
+}
+
+/* Side button SDF (morphs smoothly between Refined incurved oval and C4D glTF tilted oval) */
+float sdSideButton(vec2 pUnit, float sideSign) {
+  vec2 pR = vec2(pUnit.x * sideSign, pUnit.y);
+  float dRef = sdIncurvedOval(pR - vec2(0.0, 25.2));
+  if (u_shellMorph < 0.001) return dRef;
+  float dGltf = sdGltfOval(pR);
+  if (u_shellMorph > 0.999) return dGltf;
+  return mix(dRef, dGltf, u_shellMorph);
+}
+
+/* Play/Pause button SDF */
+float sdPlayButton(vec2 pUnit) {
+  return length(pUnit - vec2(0.0, 25.2)) - 14.0;
+}
+
+/* Coucou's exact sculpted Lathe profile from test_trans_UI_02.gltf:
+   s = 0 at center -> soft raised dome pillow (2.48)
+   s = 0.62        -> subtle tactile finger trough (2.02)
+   s = 0.85        -> smooth raised outer ring crest (2.50)
+   s = 1.00        -> lush quarter-round outer rim down to 0 */
+float latheProfile(float s) {
+  float r = clamp(s, 0.0, 1.0);
+  // Outer rounded bead from r = 0.84..1.0
+  float outer = r <= 0.84 ? 1.0 : sqrt(max(0.0, 1.0 - pow((r - 0.84) / 0.16, 2.0)));
+  // Gentle concentric finger groove centered around r = 0.60
+  float groove = 0.21 * exp(-pow((r - 0.60) / 0.17, 2.0));
+  // Soft center pillow lift
+  float center = 0.06 * (1.0 - smoothstep(0.0, 0.45, r));
+  return (2.55 * outer - 2.55 * groove * outer + 2.55 * center) * u_depth;
+}
+
+/* Engraved button glyph SDF (in C4D units, returns negative inside icon) */
+float glyphSdf(vec2 pUnit, int which) {
+  if (which == 1) {
+    vec2 q = pUnit - vec2(0.0, 25.2);
+    float dPlay = sdTriRight(q - vec2(0.7, 0.0), 5.6) - 0.55;
+    float dPause = min(
+      sdRoundedBox(q - vec2(-2.7, 0.0), vec2(1.45, 5.2), 0.55),
+      sdRoundedBox(q - vec2(2.7, 0.0), vec2(1.45, 5.2), 0.55)
+    );
+    return mix(dPlay, dPause, u_pause);
+  }
+  float sgn = which == 0 ? -1.0 : 1.0;
+  vec2 cRef = vec2(sgn * 22.83, 22.45);
+  vec2 cGltf = vec2(sgn * 22.0, 17.5);
+  vec2 c = mix(cRef, cGltf, u_shellMorph);
+  vec2 qr = pUnit - c;
+  qr.x *= sgn; // point cleanly outward (+x for Next, -x for Prev)
+  float t1 = sdTriRight(qr - vec2(-1.45, 0.0), 1.95) - 0.24;
+  float t2 = sdTriRight(qr - vec2(1.55, 0.0), 1.95) - 0.24;
+  return min(t1, t2);
+}
+
+/* ---------- Procedural Translucent Shell Heightfield (derived from test_trans_UI_02.gltf) ---------- */
+const float H_BASE = 37.12;
+const float H_RISE = 6.68;     // peaks at 43.80 (glTF is 43.60)
+const float HUMP_HALF = 68.0;
+
+float topOutlineY(float x) {
+  float u = clamp(abs(x) / HUMP_HALF, 0.0, 1.0);
+  float bell = 0.5 + 0.5 * cos(3.14159265 * u);
+  return H_BASE + H_RISE * pow(bell, 0.85);
+}
+float topOutlineSlope(float x) {
+  float ax = abs(x);
+  if (ax >= HUMP_HALF) return 0.0;
+  float u = ax / HUMP_HALF;
+  float bell = 0.5 + 0.5 * cos(3.14159265 * u);
+  float db = -0.5 * 3.14159265 / HUMP_HALF * sin(3.14159265 * u);
+  return H_RISE * 0.85 * pow(max(bell, 1e-5), -0.15) * db * sign(x);
+}
+
+/* Returns vec3(signedDistOut, heightZ, slotMask) in C4D units
+   signedDistOut < 0 inside shell; heightZ is front-face height above back plane */
+vec3 evalShell(vec2 p) {
+  float yt = topOutlineY(p.x);
+  float sl = topOutlineSlope(p.x);
+  float invSlope = inversesqrt(1.0 + sl * sl);
+
+  // Smooth rounded shell outline (refined rounds the outer ends softly; C4D glTF has crisper ends)
+  float endR = mix(5.2, 1.4, u_shellMorph);
+  float dTop = (p.y - yt) * invSlope;
+  float dBot = -p.y;
+  float dSide = abs(p.x) - u_halfW;
+
+  // Smooth intersection of half-spaces with rounded corners
+  float dBox = smax(smax(dTop, dBot, endR), dSide, endR);
+
+  // Distance inward from silhouette
+  float din = max(-dBox, 0.0);
+
+  // Lush rolled top edge (5.4 units wide like glTF's y=32..37.12) + smooth perimeter cushion
+  float dTopIn = max((yt - p.y) * invSlope, 0.0);
+  float dBotIn = max(p.y, 0.0);
+  float dSideIn = max(u_halfW - abs(p.x), 0.0);
+
+  float topRollW = mix(5.8, 5.1, u_shellMorph);
+  float kt = clamp(dTopIn / topRollW, 0.0, 1.0);
+  float hTop = sqrt(max(0.0, 1.0 - (1.0 - kt) * (1.0 - kt)));
+
+  float ks = clamp(min(dSideIn / 3.4, dBotIn / 2.6), 0.0, 1.0);
+  float hRim = sqrt(max(0.0, 1.0 - (1.0 - ks) * (1.0 - ks)));
+
+  // Smoothly combine top roll & side/bottom rim
+  float h = 2.05 * smin(hTop, hRim, 0.16);
+
+  // Subtle forward sculptural swell across the central hump brow (like c4d_preview.jpg)
+  float humpU = clamp(abs(p.x) / 62.0, 0.0, 1.0);
+  float humpW = 0.5 + 0.5 * cos(3.14159265 * humpU);
+  float swell = 0.65 * humpW * smoothstep(0.0, 6.0, din);
+  h += swell;
+
+  // Sculpted subtle cheek valley framing the button cluster (from c4d_preview.jpg, smoothed C2)
+  float dPlay = sdPlayButton(p);
+  float dPrev = sdSideButton(p, -1.0);
+  float dNext = sdSideButton(p, 1.0);
+  float dButtons = min(dPlay, min(dPrev, dNext));
+
+  // Softly recessed circular collar around Play & sculpted cradles around side buttons
+  float cupPlay = 1.0 - smoothstep(0.0, 3.6, max(dPlay - 0.6, 0.0));
+  float cupSide = 1.0 - smoothstep(0.0, 3.2, max(min(dPrev, dNext) - 0.5, 0.0));
+  // Subtle raised bezel lip just outside each cradle that catches specular highlights!
+  float lipPlay = exp(-pow((dPlay - 2.3) / 1.4, 2.0)) * 0.24;
+  float lipSide = exp(-pow((min(dPrev, dNext) - 2.0) / 1.3, 2.0)) * 0.18;
+  h += (lipPlay + lipSide) * (1.0 - 0.5 * u_shellMorph);
+  h -= (1.15 * cupPlay + 0.95 * cupSide);
+
+  // Gentle ergonomic cheek contour sweeping outward from side buttons toward the wings
+  float cheek = exp(-pow((abs(p.x) - 31.0) / 11.0, 2.0)) * exp(-pow((p.y - 21.0) / 10.0, 2.0));
+  h -= 0.28 * cheek * (1.0 - u_shellMorph);
+
+  // Horizontal progress groove (from glTF: y in [3.0, 7.0], inset from ends)
+  float slotHalf = max(20.0, u_halfW - 16.0);
+  float dSlot = sdRoundedBox(p - vec2(0.0, 5.0), vec2(slotHalf, 1.85), 1.85);
+  float slotMask = 1.0 - smoothstep(-0.35, 0.45, dSlot);
+  float slotBevel = 1.0 - smoothstep(0.0, 2.2, max(dSlot, 0.0));
+  h -= 1.25 * slotBevel;
+
+  // Inside button holes: recess to cradle floor
+  float holeFloor = 1.0 - smoothstep(-0.4, 0.5, dButtons - 0.5);
+  h = mix(h, 0.35, holeFloor * 0.8);
+
+  return vec3(dBox, max(h, 0.0) * u_depth, slotMask);
+}
+
+/* ---------- Evaluate solid button height & normal ---------- */
+// Returns vec4(dist, heightZ, radiusRef, glyphD)
+vec4 evalOneButton(vec2 p, int which) {
+  float d, rRef;
+  if (which == 1) {
+    d = sdPlayButton(p);
+    rRef = 14.0;
+  } else {
+    d = sdSideButton(p, which == 0 ? -1.0 : 1.0);
+    rRef = mix(5.65, 5.15, u_shellMorph);
+  }
+  float press = which == 0 ? u_press.x : (which == 1 ? u_press.y : u_press.z);
+  float hover = which == 0 ? u_hover.x : (which == 1 ? u_hover.y : u_hover.z);
+  // Normalized radial coordinate: 0 at deepest interior, 1 at outer rim
+  float s = clamp(1.0 + d / rRef, 0.0, 1.0);
+  float h = latheProfile(s) * (1.0 - 0.28 * press) + 0.16 * hover;
+  float dg = glyphSdf(p, which);
+  // Crisp, softly beveled engraved glyph cut into the button face
+  float eng = 1.0 - smoothstep(-0.45, 0.35, dg);
+  h -= 0.36 * u_depth * eng;
+  return vec4(d, max(h, 0.0), rRef, dg);
+}
+
+void main() {
+  // Convert FBO pixel to virtual window coordinates (x right, y DOWN)
+  vec2 fboPx = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  vec2 p = (fboPx - u_view.xy) / u_view.z;
+
+  // Outside virtual window (letterbox when previewing fixed widths)
+  if (p.x < 0.0 || p.y < 0.0 || p.x > u_winSize.x || p.y > u_winSize.y) {
+    o = vec4(0.06, 0.045, 0.09, 1.0);
+    return;
+  }
+
+  // 1. Base green circuit board backdrop
+  vec3 bgCol = boardShade(p, 0.0);
+
+  // Convert virtual pixel -> C4D shell coordinates (x centered, y UP from shell bottom)
+  vec2 ps = vec2((p.x - u_winSize.x * 0.5) / u_U, (u_barBottomY - p.y) / u_U);
+
+  // Quick reject above the shell shadow zone
+  if (ps.y > 54.0 || ps.y < -10.0) {
+    if (u_viewMode == 1) { o = vec4(vec3(0.08), 1.0); return; }
+    if (u_viewMode == 2) { o = vec4(0.5, 0.5, 1.0, 1.0); return; }
+    o = vec4(bgCol, 1.0);
+    return;
+  }
+
+  // 2. Evaluate procedural translucent shell
+  vec3 sh = evalShell(ps);
+  float dShell = sh.x;
+  float hShell = sh.y;
+  float slotMask = sh.z;
+
+  float pxUnit = 1.0 / (u_U * u_view.z);
+  float shellAlpha = 1.0 - smoothstep(-0.65 * pxUnit, 0.65 * pxUnit, dShell);
+
+  // Soft realistic drop shadow cast by the shell onto the circuit board
+  float dShadow = evalShell(ps + vec2(0.0, -1.6)).x;
+  float shadow = 0.56 * (1.0 - smoothstep(-0.5, 7.5, dShadow));
+  vec3 col = bgCol * (1.0 - shadow * (1.0 - shellAlpha));
+
+  float outH = 0.0;
+  vec3 outN = vec3(0.0, 0.0, 1.0);
+
+  if (shellAlpha > 0.001) {
+    // Central-difference shell normal (y flipped to screen-down for Vortex matcap convention)
+    float eps = max(0.18, 0.6 * pxUnit);
+    float hx1 = evalShell(ps + vec2(eps, 0.0)).y;
+    float hx0 = evalShell(ps - vec2(eps, 0.0)).y;
+    float hy1 = evalShell(ps + vec2(0.0, eps)).y;
+    float hy0 = evalShell(ps - vec2(0.0, eps)).y;
+    // Scale slope cleanly into screen-space normal
+    vec2 gH = vec2((hx1 - hx0) / (2.0 * eps), -(hy1 - hy0) / (2.0 * eps)) * 1.45;
+    vec3 N = normalize(vec3(-gH, 1.0));
+    outH = hShell;
+    outN = N;
+
+    // Multi-light Vortex Surface rig evaluated on the shell surface
+    vec3 hSum, specAcc; float lit, diffAcc;
+    evalLights(p, hShell * u_U * 2.2, N, hSum, lit, specAcc, diffAcc);
+    float lightMul = u_unlit + (1.0 - u_unlit) * min(lit, 1.2);
+
+    // Normal-refracted frosted circuit board seen THROUGH the translucent shell!
+    float refractAmt = 20.0 * (0.45 + 0.55 * u_depth);
+    vec2 bp = p + N.xy * refractAmt;
+    vec3 refracted = boardShade(bp, u_frost * 7.5);
+    // Frosted milky scatter softens chroma slightly at high frost
+    float lum = dot(refracted, vec3(0.299, 0.587, 0.114));
+    refracted = mix(refracted, vec3(lum * 1.06 + 0.04), u_frost * 0.38);
+
+    // Album-tinted glass transmission + translucent frosted body
+    vec3 glass = refracted * mix(vec3(1.0), u_caseCol * 1.38 + 0.12, 0.58) + u_caseCol * (0.06 + 0.05 * u_frost);
+
+    // Subtle Vortex OKLab iridescent sheen on the curved edges/hump (links Materials + Vortex Surface!)
+    vec3 nVortex = turn(N, normalize(hSum + max(0.0, 1.0 - lit) * u_h0), u_h0);
+    vec3 vortexTint = matcap(nVortex);
+    vec3 body = mix(u_caseCol * (0.48 + 0.54 * clamp(diffAcc, 0.0, 1.2)), vortexTint, 0.28) * lightMul;
+
+    vec3 shellCol = mix(glass, body, u_opacity);
+
+    // Fresnel glass rim + crisp specular highlights from all Vortex lights
+    float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.4);
+    shellCol += mix(vec3(0.95, 0.98, 1.0), vortexTint, 0.45) * fresnel * (0.42 + 0.22 * lightMul);
+    shellCol += specAcc * mix(vec3(1.0), u_caseCol + 0.35, 0.30);
+    // Subtle internal top-brow catchlight along the hump & top roll
+    float yt = topOutlineY(ps.x);
+    shellCol += (u_caseCol * 0.14 + vec3(0.06)) * (1.0 - smoothstep(0.0, 7.5, yt - ps.y)) * lightMul;
+
+    // Progress groove shading + glowing playhead fill
+    if (slotMask > 0.001) {
+      float slotHalf = max(20.0, u_halfW - 16.0);
+      float frac = clamp((ps.x + slotHalf) / (2.0 * slotHalf), 0.0, 1.0);
+      vec3 grooveCol = mix(refracted * 0.42, u_caseCol * 0.22, 0.55);
+      float fillEdge = 1.0 - smoothstep(u_progress - 0.004, u_progress + 0.004, frac);
+      // Glowing album-accent progress bar using Vortex highlight colour
+      vec3 glowCol = mix(u_caseCol * 1.25 + 0.15, u_col[4].rgb, 0.55);
+      float headGlow = exp(-abs(frac - u_progress) * 28.0) * 0.45;
+      vec3 barCol = mix(grooveCol, glowCol * (0.95 + headGlow), fillEdge);
+      barCol += glowCol * headGlow * (1.0 - fillEdge) * 0.5;
+      shellCol = mix(shellCol, barCol, slotMask * 0.92);
+    }
+
+    // Subtle dark contact AO inside button cradles (grounded hardware feel)
+    float dPlay = sdPlayButton(ps);
+    float dSides = min(sdSideButton(ps, -1.0), sdSideButton(ps, 1.0));
+    float cradleAO = 1.0 - 0.46 * (1.0 - smoothstep(-0.2, 2.2, min(dPlay, dSides)));
+    shellCol *= cradleAO;
+
+    col = mix(col, shellCol, shellAlpha);
+  }
+
+  // 3. Evaluate & shade the 3 solid buttons in Vortex Shader A (2× oversampled -> butter-smooth!)
+  for (int i = 0; i < 3; i++) {
+    vec4 b = evalOneButton(ps, i);
+    float dB = b.x;
+    if (dB < 2.5) {
+      // Soft contact shadow inside the button cup
+      float bShadow = 0.52 * (1.0 - smoothstep(-0.1, 1.8, dB));
+      col *= (1.0 - bShadow * smoothstep(-0.3 * pxUnit, 0.6 * pxUnit, dB));
+
+      float bAlpha = 1.0 - smoothstep(-0.55 * pxUnit, 0.55 * pxUnit, dB);
+      if (bAlpha > 0.001) {
+        float eps = max(0.08, 0.45 * pxUnit);
+        float hx1 = evalOneButton(ps + vec2(eps, 0.0), i).y;
+        float hx0 = evalOneButton(ps - vec2(eps, 0.0), i).y;
+        float hy1 = evalOneButton(ps + vec2(0.0, eps), i).y;
+        float hy0 = evalOneButton(ps - vec2(0.0, eps), i).y;
+        vec2 gB = vec2((hx1 - hx0) / (2.0 * eps), -(hy1 - hy0) / (2.0 * eps)) * 1.15;
+        vec3 Nb = normalize(vec3(-gB, 1.0));
+        outH = mix(outH, b.y + 1.4, bAlpha);
+        outN = normalize(mix(outN, Nb, bAlpha));
+
+        vec3 hSum, specAcc; float lit, diffAcc;
+        evalLights(p, (b.y + 1.5) * u_U * 2.5, Nb, hSum, lit, specAcc, diffAcc);
+
+        // Exact Vortex Shader A matcap turned toward the Vortex Surface lights!
+        vec3 nTurn = turn(Nb, normalize(hSum + max(0.0, 1.0 - lit) * u_h0), u_h0);
+        vec3 mCol = matcap(nTurn);
+
+        float hover = i == 0 ? u_hover.x : (i == 1 ? u_hover.y : u_hover.z);
+        float press = i == 0 ? u_press.x : (i == 1 ? u_press.y : u_press.z);
+
+        // Apply Vortex Surface unlit=0.70 gamma-correct illumination
+        float lightMul = u_unlit + (1.0 - u_unlit) * min(lit, 1.15);
+        vec3 lin = pow(mCol, vec3(2.2)) * lightMul * (1.0 + 0.14 * hover - 0.10 * press);
+        // Subtle crisp enamel specular kiss
+        lin += specAcc * 0.18;
+        vec3 btnCol = pow(min(lin, vec3(1.0)), vec3(1.0 / 2.2));
+
+        // Clean darkened/contrasted engraved glyph inside the button
+        float inGlyph = 1.0 - smoothstep(-0.35 * pxUnit, 0.45 * pxUnit, b.w);
+        btnCol = mix(btnCol, btnCol * 0.42 + vec3(0.04, 0.02, 0.06), inGlyph * 0.78);
+        // Fine bright highlight on bottom-right bevel edge of glyph
+        float glyphRim = smoothstep(0.6, 0.0, abs(b.w - 0.18)) * 0.18;
+        btnCol += vec3(glyphRim);
+
+        col = mix(col, btnCol, bAlpha);
+      }
+    }
+  }
+
+  if (u_viewMode == 1) {
+    float g = clamp(0.12 + outH / (4.8 * u_depth), 0.0, 1.0);
+    o = vec4(vec3(g), 1.0);
+    return;
+  }
+  if (u_viewMode == 2) {
+    o = vec4(outN * 0.5 + 0.5, 1.0);
+    return;
+  }
+  o = vec4(col, 1.0);
+}`;
+
+/* Pass 3: Oversampling box downsample (2x = 4 samples averaged per screen pixel) */
+const FS_DOWN = `#version 300 es
+precision highp float;
+uniform sampler2D u_src;
+uniform int u_ss;
+out vec4 o;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * u_ss;
+  vec4 acc = vec4(0.0);
+  for (int y = 0; y < 4; y++) {
+    if (y >= u_ss) break;
+    for (int x = 0; x < 4; x++) {
+      if (x >= u_ss) break;
+      acc += texelFetch(u_src, b + ivec2(x, y), 0);
+    }
+  }
+  o = acc / float(u_ss * u_ss);
+}`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  assert(gl.getShaderParameter(s, gl.COMPILE_STATUS), 'Shader error:\n' + gl.getShaderInfoLog(s));
+  return s;
+}
+function makeProgram(fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  assert(gl.getProgramParameter(p, gl.LINK_STATUS), 'Link error:\n' + gl.getProgramInfoLog(p));
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    u[info.name.split('[')[0]] = gl.getUniformLocation(p, info.name);
+  }
+  return { p: p, u: u };
+}
+
+const progBake = makeProgram(FS_BOARD_BAKE);
+const progMain = makeProgram(FS_MAIN);
+const progDown = makeProgram(FS_DOWN);
+gl.bindVertexArray(gl.createVertexArray());
+
+let bigTarget = null;
+let boardTex = null;
+let boardFb = null;
+let boardSize = [0, 0];
+
+function makeTarget(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, 'FBO incomplete');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { w: w, h: h, fb: fb, tex: tex };
+}
+
+function ensureBoardBaked(W, Hv) {
+  const maxTex = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
+  const bw = Math.max(256, Math.min(maxTex, Math.ceil(W)));
+  const bh = Math.max(256, Math.min(maxTex, Math.ceil(Hv)));
+  if (boardTex !== null && Math.abs(boardSize[0] - bw) < 64 && Math.abs(boardSize[1] - bh) < 64) return;
+  if (boardTex !== null) { gl.deleteTexture(boardTex); gl.deleteFramebuffer(boardFb); }
+  boardSize = [bw, bh];
+  boardTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, boardTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  boardFb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, boardFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, boardTex, 0);
+  gl.viewport(0, 0, bw, bh);
+  gl.useProgram(progBake.p);
+  gl.uniform2f(progBake.u.u_featSize, bw, bh);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, boardTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+
+let dpr = 1;
+let dirty = true;
+function resize(force) {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(stage.clientWidth * dpr));
+  const h = Math.max(1, Math.round(stage.clientHeight * dpr));
+  const bw = w * st.ss, bh = h * st.ss;
+  if (!force && canvas.width === w && canvas.height === h && bigTarget && bigTarget.w === bw && bigTarget.h === bh) return;
+  canvas.width = w;
+  canvas.height = h;
+  if (bigTarget) { gl.deleteFramebuffer(bigTarget.fb); gl.deleteTexture(bigTarget.tex); }
+  bigTarget = makeTarget(bw, bh);
+  lastDomKey = '';
+  dirty = true;
+}
+new ResizeObserver(function () { resize(false); }).observe(stage);
+
+/* ---------- Mouse & Light Rig ---------- */
+const mouse = { x: 600, y: 300, inside: false, k: 0 };
+stage.addEventListener('pointermove', function (ev) {
+  const r = stage.getBoundingClientRect();
+  mouse.x = ev.clientX - r.left;
+  mouse.y = ev.clientY - r.top;
+  mouse.inside = true;
+  dirty = true;
+});
+stage.addEventListener('pointerleave', function () {
+  mouse.inside = false;
+  dirty = true;
+});
+
+function boxInVirt(el, g) {
+  const sr = stage.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return null;
+  return [
+    (r.left - sr.left - g.ox) / g.scale,
+    (r.top - sr.top - g.oy) / g.scale,
+    r.width / g.scale,
+    r.height / g.scale
+  ];
+}
+
+const lposBuf = new Float32Array(MAXL * 4);
+const lmiscBuf = new Float32Array(MAXL * 4);
+function packLights(g) {
+  const ls = [];
+  if (st.light === 'fixed') {
+    // Fixed upper-right key light matching Coucou's painted sphere
+    ls.push([g.W * 0.62, g.shellBaseTopY - 260, LIGHT_HEIGHT, 900, 1.0]);
+  } else {
+    if (st.light !== 'active' && mouse.k > 0.005) {
+      const mx = (mouse.x - g.ox) / g.scale;
+      const my = (mouse.y - g.oy) / g.scale;
+      ls.push([mx, my, LIGHT_HEIGHT, 480, 1.0 * mouse.k]);
+    }
+    if (st.light !== 'mouse') {
+      for (const name in lightGroups) {
+        const lg = lightGroups[name];
+        if (!lg.rect || lg.k < 0.005) continue;
+        ls.push([
+          lg.rect[0] + lg.rect[2] * 0.5,
+          lg.rect[1] + lg.rect[3] * 0.5,
+          lg.lz,
+          lg.radius,
+          lg.power * lg.k
+        ]);
+      }
+      // Glowing progress playhead light traveling along the slot
+      const tr = LIB[play.album].tracks[play.track];
+      const frac = clamp(play.pos / tr.len, 0, 1);
+      const slotHalfPx = Math.max(20, g.halfWUnits - 16) * SHELL_U;
+      const px = g.W * 0.5 - slotHalfPx + frac * (2 * slotHalfPx);
+      const py = g.shellBottomY - 5.0 * SHELL_U;
+      if (ls.length < MAXL) {
+        ls.push([px, py, 55, 250, 0.55 + 0.45 * anim.pauseT]);
+      }
+    }
+  }
+  lposBuf.fill(0);
+  lmiscBuf.fill(0);
+  const count = Math.min(ls.length, MAXL);
+  for (let i = 0; i < count; i++) {
+    lposBuf.set([ls[i][0], ls[i][1], ls[i][2], ls[i][3]], i * 4);
+    lmiscBuf.set([ls[i][4], 0, 0, 0], i * 4);
+  }
+  return count;
+}
+
+/* ---------- GPU timing ---------- */
+const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+const queries = [];
+let gpuAvg = null;
+function pollQueries() {
+  while (queries.length > 0) {
+    const q = queries[0];
+    if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
+    queries.shift();
+    if (!gl.getParameter(timerExt.GPU_DISJOINT_EXT)) {
+      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+      gpuAvg = gpuAvg === null ? ms : gpuAvg * 0.9 + ms * 0.1;
+    }
+    gl.deleteQuery(q);
+  }
+}
+
+/* ---------- Main Animation Loop ---------- */
+let lastT = performance.now();
+let frames = 0, fpsT = 0, fps = 0;
+
+function draw(g) {
+  ensureBoardBaked(g.W, g.Hv);
+  const q = timerExt ? gl.createQuery() : null;
+  if (q) gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+
+  packVortexColours();
+  const nl = packLights(g);
+  const tr = LIB[play.album].tracks[play.track];
+  const progress = clamp(play.pos / tr.len, 0, 1);
+
+  const u = progMain.u;
+  gl.useProgram(progMain.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bigTarget.fb);
+  gl.viewport(0, 0, bigTarget.w, bigTarget.h);
+
+  gl.uniform2f(u.u_res, bigTarget.w, bigTarget.h);
+  gl.uniform3f(u.u_view, g.ox * dpr * st.ss, g.oy * dpr * st.ss, g.scale * dpr * st.ss);
+  gl.uniform2f(u.u_winSize, g.W, g.Hv);
+  gl.uniform1f(u.u_barBottomY, g.shellBottomY);
+  gl.uniform1f(u.u_halfW, g.halfWUnits);
+  gl.uniform1f(u.u_U, SHELL_U);
+  gl.uniform1f(u.u_depth, st.depth);
+  gl.uniform1f(u.u_shellMorph, anim.shellMorph);
+  gl.uniform1f(u.u_opacity, 1.0 - st.clear / 100);
+  gl.uniform1f(u.u_frost, st.frost / 100);
+  gl.uniform1f(u.u_progress, progress);
+  gl.uniform1f(u.u_pause, anim.pauseT);
+  gl.uniform3f(u.u_press, anim.press[0], anim.press[1], anim.press[2]);
+  gl.uniform3f(u.u_hover, anim.hoverK[0], anim.hoverK[1], anim.hoverK[2]);
+  gl.uniform3fv(u.u_boardCol, anim.boardCol);
+  gl.uniform3fv(u.u_caseCol, anim.albumCol);
+  gl.uniform2f(u.u_featSize, boardSize[0], boardSize[1]);
+  gl.uniform1i(u.u_nl, nl);
+  gl.uniform4fv(u.u_lpos, lposBuf);
+  gl.uniform4fv(u.u_lmisc, lmiscBuf);
+  gl.uniform4fv(u.u_cap, capBuf);
+  gl.uniform4fv(u.u_layer, layerBuf);
+  gl.uniform4fv(u.u_col, colBuf);
+  gl.uniform3fv(u.u_h0, H0);
+  gl.uniform1f(u.u_unlit, UNLIT);
+  gl.uniform1i(u.u_viewMode, st.view === 'lit' ? 0 : st.view === 'height' ? 1 : 2);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, boardTex);
+  gl.uniform1i(u.u_feat, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // Downsample to screen
+  gl.useProgram(progDown.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, bigTarget.tex);
+  gl.uniform1i(progDown.u.u_src, 0);
+  gl.uniform1i(progDown.u.u_ss, st.ss);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  if (q) { gl.endQuery(timerExt.TIME_ELAPSED_EXT); queries.push(q); }
+}
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  let moving = false;
+
+  // Width mode animation (supports sweeping narrow -> wide to test parametric scaling)
+  if (st.width === 'sweep') {
+    anim.sweepT += dt * 0.55;
+    anim.winW = 1360 + 540 * Math.sin(anim.sweepT);
+    moving = true;
+  } else if (st.width !== 'full') {
+    const tw = parseFloat(st.width);
+    anim.winW = approach(anim.winW, tw, dt, 9);
+    if (Math.abs(anim.winW - tw) > 0.5) moving = true; else anim.winW = tw;
+  }
+
+  const g = computeLayout(stage.clientWidth, stage.clientHeight);
+
+  // Smooth prism pointer tracking selected album cover
+  const targetPrismX = g.cx0 + play.shown * (g.cs + g.gap) + g.cs * 0.5;
+  if (anim.prismX === 0) anim.prismX = targetPrismX;
+  anim.prismX = approach(anim.prismX, targetPrismX, dt, 11);
+  if (Math.abs(anim.prismX - targetPrismX) > 0.25) moving = true;
+
+  placeDom(g);
+
+  // Morph smoothly between Refined incurved ovals and C4D glTF tilted ovals
+  const targetMorph = st.shell === 'refined' ? 0 : 1;
+  anim.shellMorph = approach(anim.shellMorph, targetMorph, dt, 9);
+  if (Math.abs(anim.shellMorph - targetMorph) > 0.002) moving = true; else anim.shellMorph = targetMorph;
+
+  // Smooth OKLab & CSS colour transitions
+  const tgAB = targetToneAB();
+  anim.toneA = approach(anim.toneA, tgAB[0], dt, 6);
+  anim.toneB = approach(anim.toneB, tgAB[1], dt, 6);
+  if (Math.abs(anim.toneA - tgAB[0]) + Math.abs(anim.toneB - tgAB[1]) > 1e-4) moving = true;
+
+  const albT = LIB[play.shown].col;
+  const chrT = LIB[play.shown].chrome;
+  const brdT = targetBoardCol();
+  for (let i = 0; i < 3; i++) {
+    anim.albumCol[i] = approach(anim.albumCol[i], albT[i], dt, 6);
+    anim.chromeCol[i] = approach(anim.chromeCol[i], chrT[i], dt, 6);
+    anim.boardCol[i] = approach(anim.boardCol[i], brdT[i], dt, 7);
+    if (Math.abs(anim.albumCol[i] - albT[i]) + Math.abs(anim.boardCol[i] - brdT[i]) > 5e-4) moving = true;
+  }
+  document.documentElement.style.setProperty('--album', cssRgb(anim.albumCol));
+  document.documentElement.style.setProperty('--chrome', cssRgb(anim.chromeCol));
+
+  // Mouse & hover/pause animations
+  const mk = mouse.inside ? 1 : 0;
+  mouse.k = approach(mouse.k, mk, dt, 8);
+  if (Math.abs(mouse.k - mk) > 0.004) moving = true;
+
+  const pt = play.playing ? 1 : 0;
+  anim.pauseT = approach(anim.pauseT, pt, dt, 10);
+  if (Math.abs(anim.pauseT - pt) > 0.004) moving = true;
+
+  for (let i = 0; i < 3; i++) {
+    const hk = anim.hoverBtn === i ? 1 : 0;
+    anim.hoverK[i] = approach(anim.hoverK[i], hk, dt, 12);
+    if (Math.abs(anim.hoverK[i] - hk) > 0.004) moving = true;
+  }
+
+  // Active-element gliding lights
+  for (const name in lightGroups) {
+    const lg = lightGroups[name];
+    if (lg.shown !== lg.sel) {
+      if (lg.shown) lg.shown.classList.remove('sel');
+      if (lg.sel) lg.sel.classList.add('sel');
+      lg.shown = lg.sel;
+    }
+    const target = lg.sel && lg.sel.isConnected ? boxInVirt(lg.sel, g) : null;
+    if (target) {
+      if (!lg.rect || lg.k < 0.01) lg.rect = target.slice();
+      for (let i = 0; i < 4; i++) {
+        const v = approach(lg.rect[i], target[i], dt, 13);
+        if (Math.abs(v - target[i]) > 0.3) moving = true;
+        lg.rect[i] = v;
+      }
+    }
+    const kt = target ? 1 : 0;
+    lg.k = approach(lg.k, kt, dt, target ? 10 : 7);
+    if (Math.abs(lg.k - kt) > 0.004) moving = true;
+  }
+
+  // Advance playback
+  if (play.playing && !scrubbing) {
+    play.pos += dt;
+    const len = LIB[play.album].tracks[play.track].len;
+    if (play.pos >= len) startTrack(play.album, (play.track + 1) % LIB[play.album].tracks.length);
+    moving = true;
+  }
+  $('tNow').textContent = fmtTime(play.pos);
+
+  if (dirty || moving) {
+    dirty = false;
+    draw(g);
+    frames++;
+  }
+  fpsT += dt;
+  if (fpsT >= 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; }
+  if (timerExt) pollQueries();
+  $('hud').textContent =
+    (gpuAvg === null ? 'WebGL 2' : 'GPU ' + gpuAvg.toFixed(2) + ' ms') +
+    ' · ' + Math.round(fps) + ' fps · ' +
+    (bigTarget ? bigTarget.w + '×' + bigTarget.h : '');
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Boot ---------- */
+syncControls();
+selectAlbum(0);
+updateNowPlaying();
+lightGroups.lens.sel = document.querySelectorAll('.lens')[1];
+lightGroups.mode.sel = $('mode').children[0];
+lightGroups.cover.sel = coverItems[0].el;
+lightGroups.track.sel = $('tracks').children[0];
+const initAB = targetToneAB();
+anim.toneA = initAB[0]; anim.toneB = initAB[1];
+anim.boardCol = targetBoardCol();
+resize(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
