@@ -735,6 +735,27 @@ pub fn set_rating(db: &Connection, path: &str, rating: i64) -> Result<(), String
     Ok(())
 }
 
+/// Records one listened play of a library track in the stats table (incrementing `plays` and updating `last_played`),
+/// preserving any existing rating, imported play count, added date, or skip count. Returns the updated play count.
+pub fn record_play(db: &Connection, path: &str) -> Result<i64, String> {
+    let known: i64 = db.query_row("SELECT COUNT(*) FROM tracks WHERE path = ?1", params![path], |r| r.get(0)).map_err(|e| e.to_string())?;
+    if known != 1 {
+        return Err(format!("{path} is not in the library"));
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    db.execute(
+        "INSERT INTO stats (path, plays, rating, last_played, added, skips) VALUES (?1, 1, 0, ?2, NULL, NULL)
+         ON CONFLICT(path) DO UPDATE SET plays = COALESCE(stats.plays, 0) + 1, last_played = excluded.last_played",
+        params![path, now],
+    )
+    .map_err(|e| e.to_string())?;
+    let plays: i64 = db.query_row("SELECT plays FROM stats WHERE path = ?1", params![path], |r| r.get(0)).map_err(|e| e.to_string())?;
+    Ok(plays)
+}
+
 #[derive(Serialize)]
 pub struct Album {
     pub key: String,
@@ -993,5 +1014,51 @@ mod tests {
         assert_eq!(split(Some("feat. X"), "Y"), (None, s(&["X"])));
         // the track's own artist named again as featured is left out
         assert_eq!(split(Some("Nightwish"), "Song (feat. nightwish)"), (Some("Nightwish".into()), s(&[])));
+    }
+
+    #[test]
+    fn record_play_counts_and_preserves_rating() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE tracks (
+                path TEXT PRIMARY KEY, root TEXT NOT NULL, folder TEXT NOT NULL, mtime INTEGER NOT NULL, size INTEGER NOT NULL,
+                title TEXT, artist TEXT, album_artist TEXT, album TEXT, track INTEGER, disc INTEGER, year INTEGER, genre TEXT,
+                release_id TEXT, duration_ms INTEGER, sample_rate INTEGER, channels INTEGER, cover TEXT, cover_error TEXT, error TEXT,
+                created INTEGER, label TEXT, catalog TEXT
+             );
+             CREATE TABLE stats (
+                path TEXT PRIMARY KEY, plays INTEGER, rating INTEGER NOT NULL,
+                last_played INTEGER, added INTEGER, skips INTEGER
+             );
+             INSERT INTO tracks (path, root, folder, mtime, size) VALUES ('C:/music/a.flac', 'C:/music', 'C:/music', 0, 100);
+             INSERT INTO tracks (path, root, folder, mtime, size) VALUES ('C:/music/b.flac', 'C:/music', 'C:/music', 0, 100);",
+        )
+        .unwrap();
+
+        assert_eq!(super::record_play(&db, "C:/music/a.flac").unwrap(), 1);
+        let (plays, last_played): (i64, Option<i64>) = db
+            .query_row("SELECT plays, last_played FROM stats WHERE path = 'C:/music/a.flac'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(plays, 1);
+        assert!(last_played.is_some());
+
+        super::set_rating(&db, "C:/music/a.flac", 80).unwrap();
+        assert_eq!(super::record_play(&db, "C:/music/a.flac").unwrap(), 2);
+        let (plays2, rating2): (i64, i64) = db
+            .query_row("SELECT plays, rating FROM stats WHERE path = 'C:/music/a.flac'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(plays2, 2);
+        assert_eq!(rating2, 80);
+
+        // Track rated before ever being played (plays = NULL) increments cleanly to 1 while keeping its rating.
+        super::set_rating(&db, "C:/music/b.flac", 60).unwrap();
+        assert_eq!(super::record_play(&db, "C:/music/b.flac").unwrap(), 1);
+        let (plays_b, rating_b): (i64, i64) = db
+            .query_row("SELECT plays, rating FROM stats WHERE path = 'C:/music/b.flac'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(plays_b, 1);
+        assert_eq!(rating_b, 60);
+
+        assert!(super::record_play(&db, "C:/music/missing.flac").is_err());
     }
 }

@@ -153,6 +153,12 @@ fn set_rating(state: State<App>, path: String, rating: i64) -> Result<(), String
     library::set_rating(&state.db.lock().unwrap(), &path, rating)
 }
 
+/// Records a listened play of a track in the stats table and returns the updated play count.
+#[tauri::command]
+fn record_play(state: State<App>, path: String) -> Result<i64, String> {
+    library::record_play(&state.db.lock().unwrap(), &path)
+}
+
 // ---------- saved playlists ----------
 
 #[tauri::command]
@@ -424,7 +430,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             pick_folder, folders, add_folder, remove_folder, rescan, cancel_scan, scan_state, library, get_settings, set_settings,
             play, set_queue, seek, pause, resume, set_volume, now_playing, watch, app_info, log_line, pick_itunes_xml, import_itunes,
-            set_rating, playlists, playlist_entries, save_playlist, rename_playlist, delete_playlist, pick_m3u, import_m3u, discogs_get
+            set_rating, record_play, playlists, playlist_entries, save_playlist, rename_playlist, delete_playlist, pick_m3u, import_m3u, discogs_get
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
