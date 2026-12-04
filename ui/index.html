@@ -92,6 +92,15 @@ body, #top, #player { transition: background-color .5s; }
 .rate i.f { color: var(--star); }
 .rate i.h { color: transparent; background: linear-gradient(90deg, var(--star) 50%, color-mix(in srgb, var(--star) 25%, transparent) 50%); -webkit-background-clip: text; background-clip: text; }
 .trow.th { height: 30px; color: var(--dim); font-weight: 500; }
+/* Lists lens: the column headers stay on top while the tracks scroll under them (Coucou, 2026-12-03: "always stay on
+   top, so we can change column order whenever we want"), on the row of the browser's editor dropdown, which sits over
+   the empty cover column: a browser's text lines up with its dropdowns (see the rule in DESIGN_INTENT.md). The band
+   reaches across the pad's side padding so no row shows beside it. */
+.pad.lists { padding-top: 0; }
+.pad.lists > .trow.th { position: sticky; top: 0; z-index: 3; height: 40px; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px;
+  background: color-mix(in srgb, var(--deep) 92%, black); border-bottom: 1px solid rgba(255,255,255,.08); box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+/* the rating's header and stars both start at the column's left, so the header stays clear of the fullscreen button */
+.pad.lists .trow > span:last-child { text-align: left; }
 .trow.th button { width: 100%; height: 100%; text-align: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trow.th button:hover, .trow.th button.on { color: var(--text); }
 .trow.row { cursor: pointer; }
@@ -397,9 +406,11 @@ a.qadd { color: inherit; text-decoration: none; }
 .li span.t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .li small { color: var(--dim); flex: none; }
 .li .mini { width: 28px; height: 28px; flex: none; }
-.rel { display: flex; gap: 12px; flex-wrap: wrap; }
-.rel button { width: 104px; text-align: left; }
-.rel .c { display: block; width: 104px; height: 104px; background: var(--tile); margin-bottom: 4px; }
+/* related albums: as many to a row as fit at 104 px or more, widened so each row fills the panel edge to edge
+   (Coucou, 2026-12-03: no gap left at the right when the window narrows) */
+.rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px; }
+.rel button { min-width: 0; text-align: left; }
+.rel .c { display: block; width: 100%; aspect-ratio: 1; background: var(--tile); margin-bottom: 4px; }
 .rel b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rel small { color: var(--dim); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1188,7 +1199,9 @@ function viewGrid(list) {
   const at = list.findIndex(function (a) { return a.id === state.selected; });
   const caps = state.grid.captions;
   const groups = state.order.group === null ? null : groupsOf(list);
-  return '<div class="pad hasruler" data-scroll="grid">' + vgrid(list.length, function () { return { w: state.grid.size, h: state.grid.size + (caps ? CAPTION_PX : 0), gap: 14, stretch: false }; }, function (i) {
+  /* the covers widen (and heighten) to fill each row edge to edge, the slider giving their smallest size, so no gap is
+     left at the sides however wide the window (Coucou, 2026-12-03); the pad keeps its room for the ruler on the right */
+  return '<div class="pad hasruler" data-scroll="grid">' + vgrid(list.length, function () { return { w: state.grid.size, h: state.grid.size + (caps ? CAPTION_PX : 0), gap: 14, stretch: true, square: true }; }, function (i) {
     const a = list[i];
     return '<button class="gcov' + (a.id === state.selected ? ' sel' : '') + (a.owned ? '' : ' ghost') + '" title="' + esc(a.title + ' – ' + a.artist + ' (' + yearText(a.year) + ')') + '"' + attr('select', { id: a.id }) + '>'
       + '<span class="gimg">' + cover(a) + '</span>' + (caps ? '<span class="gcap"><b>' + esc(a.title) + '</b><small>' + esc(a.artist) + '</small></span>' : '') + '</button>';
@@ -1288,6 +1301,7 @@ document.addEventListener('mousemove', function (e) {
   ratePreview = el; paintStars(el, rateAt(el, e.clientX));
 });
 const TROW_PX = 38;
+const LISTS_HEAD_PX = 40;   /* the sticky column headers' height (.pad.lists > .trow.th), the browser head's row */
 function viewLists(list) {
   const rows = tableRows(list);
   const head = '<div class="trow th"><span></span>' + Object.keys(SORTS).map(function (k) {
@@ -1295,7 +1309,7 @@ function viewLists(list) {
     const arrow = on ? (state.sort.desc ? ' ▼' : ' ▲') : '';
     return '<span' + (SORTS[k].text ? '' : ' class="n"') + '><button class="' + (on ? 'on' : '') + '" title="Sort by ' + SORTS[k].label.toLowerCase() + (on ? '; click again to reverse' : '') + '"' + attr('sortBy', { key: k }) + '>' + SORTS[k].label + arrow + '</button></span>';
   }).join('') + '</div>';
-  return '<div class="pad" data-scroll="lists">' + head + vlist(rows.length, TROW_PX, 'y', function (n) {
+  return '<div class="pad lists" data-scroll="lists">' + head + vlist(rows.length, TROW_PX, 'y', function (n) {
     const a = rows[n][0]; const i = rows[n][1]; const t = a.tracks[i];
     const plays = fileStat(t, 'plays');
     /* the cover marks an album's first track; sorted, every row shows its cover */
@@ -1320,12 +1334,13 @@ function vlist(n, size, axis, row, focus) {
 function vlistPx(v, el) { return v.axis === 'y' ? v.size : v.size * el.closest('.shelf').clientHeight / 100; }
 /* A wall of n cells, as many to a row as fit, drawn a row at a time like a vertical list. cell(i): the html of cell i;
    focus: a cell to scroll into view when it changes; dims(): the cells' size in px when the wall is filled, as
-   { w, h, gap, stretch } (stretch: the cells widen to fill the row, else the wall stands in the middle); groups: null,
+   { w, h, gap, stretch, square } (stretch: the cells widen to fill the row, else the wall stands in the middle; square:
+   a stretched cell grows as much in height as in width, for covers); groups: null,
    or the groups the cells stand in ({ label, start, count }, in order), each starting on a new row under its heading. */
 function vgrid(n, dims, cell, focus, groups) {
   assert(groups === null || groups.reduce(function (s, g) { return s + g.count; }, 0) === n, 'the groups hold every cell');
   const id = 'v' + (vlistNext++);
-  VLISTS[id] = { n: n, axis: 'g', dims: dims, row: cell, focus: focus, groups: groups, range: null, layout: null };
+  VLISTS[id] = { n: n, axis: 'g', dims: dims, row: cell, focus: focus, groups: groups, range: null, layout: null, rowPx: null };
   return '<div class="vlist g" data-v="' + id + '"></div>';
 }
 const GROUP_HEAD_PX = 40;
@@ -1361,7 +1376,7 @@ function gridAnchor() {
   const sc = el.closest('[data-scroll]');
   const wallTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
   const rows = v.layout.rows;
-  const rowPx = v.dims().h + v.dims().gap;
+  const rowPx = v.rowPx;   /* as the last fill drew it (a square cell's height follows its stretched width) */
   const fr = v.focus === null ? undefined : rows.find(function (r) { return r.head === null && v.focus >= r.from && v.focus < r.to; });
   const seen = fr !== undefined && wallTop + fr.top + rowPx > sc.scrollTop && wallTop + fr.top < sc.scrollTop + sc.clientHeight;
   const row = seen ? fr : rows[rowAt(rows, sc.scrollTop - wallTop)];
@@ -1386,11 +1401,14 @@ function fillGrid(el, v) {
   const cols = Math.max(1, Math.floor((width + d.gap) / (d.w + d.gap)));
   const cw = d.stretch ? Math.floor((width - (cols - 1) * d.gap) / cols) : d.w;
   const side = d.stretch ? 0 : Math.floor((width - cols * cw - (cols - 1) * d.gap) / 2);
-  const rowPx = d.h + d.gap;
+  /* a square cell (a cover) grows as much in height as the stretch widened it; its caption keeps its height */
+  const ch = d.square ? d.h + (cw - d.w) : d.h;
+  const rowPx = ch + d.gap;
+  v.rowPx = rowPx;
   const lay = gridLayout(v, cols, rowPx);
   const rows = lay.rows;
   el.style.height = lay.height + 'px';
-  el.style.setProperty('--gw', cw + 'px'); el.style.setProperty('--gh', d.h + 'px'); el.style.setProperty('--gap', d.gap + 'px');
+  el.style.setProperty('--gw', cw + 'px'); el.style.setProperty('--gh', ch + 'px'); el.style.setProperty('--gap', d.gap + 'px');
   /* where the selected cell's middle stands from the wall's left edge, for the album panel's prism (also when the
      cell is scrolled out of view and not drawn) */
   let fr = null;
@@ -1423,7 +1441,7 @@ function fillGrid(el, v) {
   const span = viewSpan(el);
   const first = Math.max(0, rowAt(rows, span[0]) - 2);
   const last = Math.min(rows.length - 1, rowAt(rows, span[1]) + 2);
-  const range = first + ':' + last + ':' + cols + ':' + cw + ':' + d.h + ':' + side;
+  const range = first + ':' + last + ':' + cols + ':' + cw + ':' + ch + ':' + side;
   if (v.range === range) { return; }
   v.range = range;
   let h = '';
@@ -1433,7 +1451,7 @@ function fillGrid(el, v) {
       h += '<div class="ghead" style="top:' + row.top + 'px;height:' + row.h + 'px;padding-left:' + side + 'px;padding-right:' + side + 'px">' + esc(row.head.label) + '<small>' + row.head.count + ' ' + row.head.noun[row.head.count === 1 ? 0 : 1] + '</small></div>';
       continue;
     }
-    h += '<div class="vrow g" style="top:' + row.top + 'px;height:' + d.h + 'px;padding-left:' + side + 'px">';
+    h += '<div class="vrow g" style="top:' + row.top + 'px;height:' + ch + 'px;padding-left:' + side + 'px">';
     for (let i = row.from; i < row.to; i++) { h += v.row(i); }
     h += '</div>';
   }
@@ -4739,7 +4757,8 @@ function showPlaying() {
     document.querySelectorAll('[data-scroll="lists"] .vlist.y').forEach(function (el) {
       const sc = el.closest('[data-scroll]');
       const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + n * TROW_PX;
-      if (top < sc.scrollTop || top + TROW_PX > sc.scrollTop + sc.clientHeight) { sc.scrollTop = top - (sc.clientHeight - TROW_PX) / 2; }
+      /* the sticky column headers (LISTS_HEAD_PX) cover the top of the view */
+      if (top < sc.scrollTop + LISTS_HEAD_PX || top + TROW_PX > sc.scrollTop + sc.clientHeight) { sc.scrollTop = top - (sc.clientHeight - TROW_PX) / 2; }
     });
   }
   document.querySelectorAll('.ed-browse .fitem.sel, .ed-album .trk.pk').forEach(scrollToShow);

@@ -28,20 +28,111 @@ struct Entry {
     artist: Option<String>,
     #[serde(rename = "Album")]
     album: Option<String>,
-    #[serde(rename = "Track Number")]
+    #[serde(rename = "Track Number", default, deserialize_with = "lenient_int")]
     track_number: Option<i64>,
-    #[serde(rename = "Play Count")]
+    #[serde(rename = "Play Count", default, deserialize_with = "lenient_int")]
     play_count: Option<i64>,
-    #[serde(rename = "Play Date UTC")]
+    #[serde(rename = "Play Date UTC", default, deserialize_with = "lenient_date")]
     play_date_utc: Option<plist::Date>,
-    #[serde(rename = "Rating")]
+    #[serde(rename = "Rating", default, deserialize_with = "lenient_int")]
     rating: Option<i64>,
     #[serde(rename = "Rating Computed")]
     rating_computed: Option<bool>,
-    #[serde(rename = "Date Added")]
+    #[serde(rename = "Date Added", default, deserialize_with = "lenient_date")]
     date_added: Option<plist::Date>,
-    #[serde(rename = "Skip Count")]
+    #[serde(rename = "Skip Count", default, deserialize_with = "lenient_int")]
     skip_count: Option<i64>,
+}
+
+/// A date field that may hold text: a date `fix_numbers` turned into a <string> counts as no date.
+fn lenient_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<plist::Date>, D::Error> {
+    Ok(match Option::<plist::Value>::deserialize(d)? {
+        Some(plist::Value::Date(date)) => Some(date),
+        _ => None,
+    })
+}
+
+/// A number field that may hold text: MusicBee copies its tags into the XML as they are, so a vinyl track number
+/// ("A1") or a catalogue number in the BPM field ("SMA 496286-2") arrives as text (turned into a <string> by
+/// `fix_numbers`). Text that is a plain whole number counts as that number; any other text as no value.
+fn lenient_int<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum IntOrText {
+        Int(i64),
+        Text(String),
+    }
+    Ok(match Option::<IntOrText>::deserialize(d)? {
+        Some(IntOrText::Int(n)) => Some(n),
+        Some(IntOrText::Text(s)) => s.trim().parse::<i64>().ok(),
+        None => None,
+    })
+}
+
+/// MusicBee writes tag text inside <integer> and <real> elements (seen: "SMA 496286-2" as BPM, "B1" as track number,
+/// "11; RA" as track count), which no plist reader accepts: the whole file then failed to load. Every such element
+/// becomes a <string> with the same text, so the file reads and only that one field loses its number. The same goes
+/// for a <date> before 1900: MusicBee writes "0001-01-01T00:00:00Z" for an unknown date, which Windows' clock cannot
+/// hold (it starts in 1601), so reading it crashed.
+fn fix_numbers(xml: &str) -> std::borrow::Cow<'_, str> {
+    fn valid(tag: &str, text: &str) -> bool {
+        let t = text.trim();
+        match tag {
+            "integer" => {
+                let digits = t.strip_prefix('-').unwrap_or(t);
+                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+            }
+            "date" => t.get(..4).and_then(|y| y.parse::<u32>().ok()).is_some_and(|y| (1900..=9999).contains(&y)),
+            _ => t.parse::<f64>().is_ok(),
+        }
+    }
+    let mut out: Option<String> = None;
+    let mut done = 0; // bytes of `xml` already copied into `out`
+    let mut i = 0;
+    while let Some(lt) = xml[i..].find('<').map(|p| p + i) {
+        i = lt + 1;
+        let tag = if xml[lt..].starts_with("<integer>") {
+            "integer"
+        } else if xml[lt..].starts_with("<real>") {
+            "real"
+        } else if xml[lt..].starts_with("<date>") {
+            "date"
+        } else {
+            continue;
+        };
+        let open = tag.len() + 2;
+        let close = format!("</{tag}>");
+        let Some(end) = xml[lt + open..].find(&close).map(|p| p + lt + open) else { break };
+        let text = &xml[lt + open..end];
+        if !text.contains('<') && !valid(tag, text) {
+            let o = out.get_or_insert_with(|| String::with_capacity(xml.len() + 1024));
+            o.push_str(&xml[done..lt]);
+            o.push_str("<string>");
+            // MusicBee does not escape the text in these elements either ("C&S 012" as BPM): a lone & becomes &amp;
+            for (k, part) in text.split('&').enumerate() {
+                if k > 0 {
+                    let entity = part.find(';').is_some_and(|semi| {
+                        let name = &part[..semi];
+                        matches!(name, "amp" | "lt" | "gt" | "quot" | "apos")
+                            || name.strip_prefix("#x").is_some_and(|h| !h.is_empty() && h.bytes().all(|b| b.is_ascii_hexdigit()))
+                            || name.strip_prefix('#').is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
+                    });
+                    o.push_str(if entity { "&" } else { "&amp;" });
+                }
+                o.push_str(part);
+            }
+            o.push_str("</string>");
+            done = end + close.len();
+        }
+        i = end + close.len();
+    }
+    match out {
+        Some(mut o) => {
+            o.push_str(&xml[done..]);
+            std::borrow::Cow::Owned(o)
+        }
+        None => std::borrow::Cow::Borrowed(xml),
+    }
 }
 
 #[derive(Serialize, Clone, Default, Debug, PartialEq)]
@@ -162,7 +253,9 @@ fn stats_of(id: &str, e: &Entry) -> Result<Stats, String> {
 /// before, and its rating in place of one set in the app; library tracks the XML does not match keep theirs.
 pub fn import(db: &mut Connection, xml: &Path) -> Result<ImportReport, String> {
     let started = Instant::now();
-    let lib: Library = plist::from_file(xml).map_err(|e| format!("read {}: {e}", xml.display()))?;
+    let bytes = std::fs::read(xml).map_err(|e| format!("read {}: {e}", xml.display()))?;
+    let text = String::from_utf8_lossy(&bytes);
+    let lib: Library = plist::from_bytes(fix_numbers(&text).as_bytes()).map_err(|e| format!("read {}: {e}", xml.display()))?;
     let mut rep = ImportReport { xml_tracks: lib.tracks.len(), ..Default::default() };
 
     let mut paths: Vec<String> = Vec::new();
@@ -291,7 +384,47 @@ pub fn import(db: &mut Connection, xml: &Path) -> Result<ImportReport, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::location_to_path;
+    use super::{fix_numbers, location_to_path, Library};
+
+    #[test]
+    fn musicbee_text_in_number_fields() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Tracks</key><dict>
+<key>26</key><dict>
+<key>Track Number</key><integer>B1</integer>
+<key>Disc Count</key><integer>C&S 012 &amp; &#38;</integer>
+<key>BPM</key><integer>SMA 496286-2</integer>
+<key>Volume Adjustment</key><integer>-171; -170</integer>
+<key>Play Count</key><integer>7</integer>
+<key>Date Added</key><date>0001-01-01T00:00:00Z</date>
+<key>Play Date UTC</key><date>2026-09-17T11:16:14Z</date>
+<key>Location</key><string>file://localhost/D:/a.mp3</string>
+</dict>
+<key>27</key><dict><key>Track Number</key><integer>01</integer><key>Play Count</key><integer>-2</integer></dict>
+</dict></dict></plist>"#;
+        let fixed = fix_numbers(xml);
+        assert!(fixed.contains("<string>SMA 496286-2</string>") && fixed.contains("<integer>-2</integer>"));
+        let lib: Library = plist::from_bytes(fixed.as_bytes()).expect("the fixed XML reads");
+        assert_eq!(lib.tracks["26"].track_number, None);
+        assert_eq!(lib.tracks["26"].play_count, Some(7));
+        assert!(lib.tracks["26"].date_added.is_none() && lib.tracks["26"].play_date_utc.is_some());
+        assert_eq!(lib.tracks["27"].track_number, Some(1));
+        assert!(matches!(fix_numbers("<integer>3</integer>"), std::borrow::Cow::Borrowed(_)));
+    }
+
+    /// Reads a real library file: `$env:ITUNES_XML = '...'; cargo test real_library_file -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn real_library_file() {
+        let path = std::env::var("ITUNES_XML").expect("ITUNES_XML names the file");
+        let bytes = std::fs::read(&path).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        let lib: Library = plist::from_bytes(fix_numbers(&text).as_bytes()).expect("the file reads");
+        let played = lib.tracks.values().filter(|e| e.play_count.unwrap_or(0) > 0).count();
+        let plays: i64 = lib.tracks.values().filter_map(|e| e.play_count).sum();
+        println!("{} tracks, {played} with a play count, {plays} plays in all", lib.tracks.len());
+        assert!(played > 0);
+    }
 
     #[test]
     fn file_urls() {

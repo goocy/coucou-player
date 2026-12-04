@@ -38,6 +38,8 @@ The visual foundation comes from four initial images:
   - [Sort and group dropdown](concept/21-sort-group-dropdown.webp) — A dedicated browser dropdown for sorting and grouping by Album, Artist, Year, or Date Added, ascending or descending.
   - [Filter system proposal](concept/25-filter-system-proposal.webp) — An outlined filter toggle button that opens a side filter panel alongside a filter breadcrumb sentence, letting you clear all filters to browse the entire library freely or optionally inspect browsing history behind a stopwatch button.
   - **Sliding settings ("car hood"):** Settings slide down from under the top bar and push the workspace and player bar downward, with a drop shadow on the settings zone itself like opening a car hood.
+- **Rule — panel text lines up with the dropdowns (2026-12-03):** In every lens, the browser's main text info (Starfield breadcrumbs, Lists column headers, and any future header text) sits on the same row as the panel's dropdown selectors (the editor-type and sort/group buttons), vertically centred with them, never on a separate row below. Headers that label scrolling content stay pinned on that row while the content scrolls underneath (e.g. the Lists column headers, so a column can be re-sorted at any time).
+- **Rows fill their panel (2026-12-03):** Cover walls (the Related panel, the browser's grid) widen their covers so each row fills the panel edge to edge as the window is resized, instead of leaving a gap; the browser grid keeps only the room its year ruler needs on the right.
 
 ## Visual identity, Vortex icon, 3D shell, and mood fonts (2026-11-24 to 2026-11-28)
 
